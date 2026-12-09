@@ -3,43 +3,43 @@
     <string name="app_name">Repo Store</string>
 
     <!-- Navigation -->
-    <string name="home">Lar</string>
+    <string name="home">Início</string>
     <string name="games">Jogos</string>
-    <string name="apps">Aplicativos</string>
+    <string name="apps">Aplicações</string>
     <string name="trending">Tendências</string>
-    <string name="search">Procurar</string>
+    <string name="search">Pesquisar</string>
     <string name="profile">Perfil</string>
     <string name="back">Voltar</string>
 
     <!-- Search -->
-    <string name="search_apps_games">Pesquisar aplicativos e jogos</string>
-    <string name="search_github_repos">Pesquise repositórios GitHub…</string>
-    <string name="search_hint">Pesquise aplicativos Android em GitHub</string>
+    <string name="search_apps_games">Pesquisar aplicações e jogos</string>
+    <string name="search_github_repos">Pesquisar repositórios do GitHub…</string>
+    <string name="search_hint">Pesquisar aplicações Android no GitHub</string>
     <string name="no_results">Nenhum resultado encontrado</string>
-    <string name="clear">Claro</string>
+    <string name="clear">Limpar</string>
     <string name="voice_search">Pesquisa por voz</string>
     <string name="filter">Filtro</string>
     <string name="sort_by">Ordenar por</string>
     <string name="updated">Atualizado</string>
     <string name="has_apk">Tem APK</string>
-    <string name="reset">Reiniciar</string>
-    <string name="results_count">Resultados %d</string>
+    <string name="reset">Repor</string>
+    <string name="results_count">%d resultados</string>
     <string name="any_language">Qualquer idioma</string>
-    <string name="any_stars">Qualquer estrela</string>
+    <string name="any_stars">Quaisquer estrelas</string>
     <string name="min_stars_format">%d+ estrelas</string>
     <string name="best_match">Melhor correspondência</string>
-    <string name="most_stars">A maioria das estrelas</string>
-    <string name="most_forks">A maioria dos garfos</string>
+    <string name="most_stars">Mais estrelas</string>
+    <string name="most_forks">Mais forks</string>
     <string name="recently_updated_sort">Atualizado recentemente</string>
-    <string name="any_time">A qualquer momento</string>
-    <string name="last_week">Semana passada</string>
-    <string name="last_month">Mês passado</string>
+    <string name="any_time">Em qualquer altura</string>
+    <string name="last_week">Última semana</string>
+    <string name="last_month">Último mês</string>
     <string name="last_3_months">Últimos 3 meses</string>
-    <string name="last_year">Ano passado</string>
+    <string name="last_year">Último ano</string>
 
     <!-- Home Sections -->
-    <string name="recommended_for_you">Recomendado para você</string>
-    <string name="top_free_apps">Principais aplicativos gratuitos</string>
+    <string name="recommended_for_you">Recomendado para si</string>
+    <string name="top_free_apps">Principais aplicações gratuitas</string>
     <string name="recently_updated">Atualizado recentemente</string>
     <string name="see_more">Ver mais</string>
     <string name="all_categories">Todas as categorias</string>
@@ -47,33 +47,33 @@
 
     <!-- Game Sections -->
     <string name="featured_games">Jogos em destaque</string>
-    <string name="popular_games">Jogos Populares</string>
+    <string name="popular_games">Jogos populares</string>
     <string name="new_games">Novos jogos</string>
     <string name="no_games_found">Nenhum jogo encontrado</string>
 
     <!-- App Details -->
-    <string name="app_icon">Ícone do aplicativo</string>
-    <string name="banner">Bandeira</string>
-    <string name="about">Sobre</string>
-    <string name="about_this_app">Sobre este aplicativo</string>
-    <string name="screenshots">Capturas de tela</string>
-    <string name="screenshot">Captura de tela</string>
+    <string name="app_icon">Ícone da aplicação</string>
+    <string name="banner">Banner</string>
+    <string name="about">Acerca</string>
+    <string name="about_this_app">Acerca desta aplicação</string>
+    <string name="screenshots">Capturas de ecrã</string>
+    <string name="screenshot">Captura de ecrã</string>
     <string name="stars">Estrelas</string>
-    <string name="forks">Garfos</string>
-    <string name="language">Linguagem</string>
+    <string name="forks">Forks</string>
+    <string name="language">Idioma</string>
     <string name="last_updated">Última atualização</string>
-    <string name="updated_on">Atualizado em</string>
-    <string name="latest_release">Último lançamento</string>
-    <string name="whats_new">Novidades de \'</string>
+    <string name="updated_on">Atualizado a</string>
+    <string name="latest_release">Última versão</string>
+    <string name="whats_new">Novidades</string>
     <string name="readme">LEIA-ME</string>
-    <string name="download">Download</string>
+    <string name="download">Transferir</string>
     <string name="install">Instalar</string>
-    <string name="download_apk">Baixar APK</string>
+    <string name="download_apk">Transferir APK</string>
     <string name="view_release">Ver versão</string>
-    <string name="view_on_github">Ver em GitHub</string>
+    <string name="view_on_github">Ver no GitHub</string>
     <string name="github">GitHub</string>
     <string name="no_description">Nenhuma descrição disponível</string>
-    <string name="no_release_notes">Sem notas de lançamento</string>
+    <string name="no_release_notes">Sem notas de versão</string>
     <string name="archived">Arquivado</string>
 
     <!-- Tags -->
@@ -82,159 +82,159 @@
     <string name="tag_archived">ARQUIVADO</string>
 
     <!-- Error Messages -->
-    <string name="no_apps_found">Nenhum aplicativo encontrado</string>
+    <string name="no_apps_found">Nenhuma aplicação encontrada</string>
     <string name="no_repos_found">Nenhum repositório encontrado</string>
-    <string name="rate_limit_error">Limite de taxa excedido. Por favor, tente novamente mais tarde.</string>
-    <string name="network_error">Erro de rede. Por favor, verifique sua conexão.</string>
+    <string name="rate_limit_error">Limite de pedidos excedido. Tente novamente mais tarde.</string>
+    <string name="network_error">Erro de rede. Verifique a sua ligação.</string>
     <string name="tap_to_retry">Toque para tentar novamente</string>
-    <string name="loading">Carregando…</string>
+    <string name="loading">A carregar…</string>
 
     <!-- Developer -->
     <string name="repositories">Repositórios</string>
-    <string name="repositories_count">Repositórios %d</string>
-    <string name="view_github_profile">Ver perfil GitHub</string>
+    <string name="repositories_count">%d repositórios</string>
+    <string name="view_github_profile">Ver perfil do GitHub</string>
 
     <!-- Settings -->
-    <string name="settings">Configurações</string>
-    <string name="github_token">Token de acesso pessoal GitHub</string>
-    <string name="github_token_desc">Adicione um token para aumentar o limite de taxa da API de 60 para 5.000 solicitações por hora.</string>
-    <string name="enter_token">Insira seu token GitHub</string>
-    <string name="save_token">Salvar token</string>
+    <string name="settings">Definições</string>
+    <string name="github_token">Token de acesso pessoal do GitHub</string>
+    <string name="github_token_desc">Adicione um token para aumentar o limite de pedidos da API de 60 para 5000 pedidos por hora.</string>
+    <string name="enter_token">Introduza o seu token do GitHub</string>
+    <string name="save_token">Guardar token</string>
     <string name="clear_token">Limpar token</string>
-    <string name="create_token_on_github">Criar token em GitHub</string>
-    <string name="token_saved">Token salvo com sucesso</string>
+    <string name="create_token_on_github">Criar token no GitHub</string>
+    <string name="token_saved">Token guardado com sucesso</string>
     <string name="token_removed">Token removido</string>
-    <string name="rate_limit_info_title">Limite de taxa de API</string>
-    <string name="rate_limit_info_desc">Sem token: 60 solicitações/hora\nCom token: 5.000 solicitações/hora</string>
+    <string name="rate_limit_info_title">Limite de pedidos da API</string>
+    <string name="rate_limit_info_desc">Sem token: 60 pedidos/hora\nCom token: 5000 pedidos/hora</string>
     <string name="how_to_create_token">Como criar um token:</string>
-    <string name="token_instructions">1. Vá para Configurações GitHub → Configurações do desenvolvedor\n2. Clique em \"Tokens de acesso pessoal\" → \"Tokens (clássico)\"\n3. Clique em \"Gerar novo token\"\n4. Dê um nome a ele e selecione \"public_repo\" scope\n5. Clique em \"Gerar token\" e copie-o</string>
+    <string name="token_instructions">1. Vá a Definições do GitHub → Definições de programador\n2. Clique em \"Tokens de acesso pessoal\" → \"Tokens (clássico)\"\n3. Clique em \"Gerar novo token\"\n4. Dê-lhe um nome e selecione o âmbito \"public_repo\"\n5. Clique em \"Gerar token\" e copie-o</string>
     <string name="no_token_set">Nenhum token definido</string>
     <string name="token_configured">Token configurado</string>
-    
+
     <!-- Developer Info -->
-    <string name="developer">Desenvolvedor</string>
+    <string name="developer">Programador</string>
     <string name="followers">Seguidores</string>
-    <string name="following">Seguindo</string>
-    
+    <string name="following">A seguir</string>
+
     <!-- Download & Install -->
-    <string name="downloading">Baixando…</string>
-    <string name="downloading_apk">Baixando APK</string>
-    <string name="download_complete">Download concluído</string>
-    <string name="download_in_progress">Download já em andamento</string>
-    <string name="file_not_found">Arquivo baixado não encontrado</string>
+    <string name="downloading">A transferir…</string>
+    <string name="downloading_apk">A transferir APK</string>
+    <string name="download_complete">Transferência concluída</string>
+    <string name="download_in_progress">Transferência já em curso</string>
+    <string name="file_not_found">Ficheiro transferido não encontrado</string>
     <string name="install_error">Não foi possível abrir o instalador</string>
-    <string name="installing">Instalando…</string>
+    <string name="installing">A instalar…</string>
     <string name="open">Abrir</string>
-    <string name="cannot_open_app">Não é possível abrir o aplicativo</string>
-    <string name="queued">Na fila…</string>
-    <string name="preparing">Preparando…</string>
-    <string name="verifying">Verificando…</string>
+    <string name="cannot_open_app">Não é possível abrir a aplicação</string>
+    <string name="queued">Em fila…</string>
+    <string name="preparing">A preparar…</string>
+    <string name="verifying">A verificar…</string>
     <string name="storage_error">Ocorreu um erro de armazenamento</string>
     <string name="insufficient_storage">Espaço de armazenamento insuficiente</string>
-    <string name="verification_failed">Falha na verificação do arquivo</string>
-    <string name="download_timeout">O download expirou</string>
+    <string name="verification_failed">Falha na verificação do ficheiro</string>
+    <string name="download_timeout">A transferência expirou</string>
     <string name="retry">Tentar novamente</string>
     <string name="cancel">Cancelar</string>
     <string name="update">Atualizar</string>
     <string name="update_available">Atualização disponível</string>
     <string name="uninstall">Desinstalar</string>
-    
+
     <!-- GitHub Sign In -->
-    <string name="github_sign_in">Faça login com GitHub</string>
-    <string name="sign_in_to_increase_limit">Faça login para aumentar o limite de taxa da API</string>
-    <string name="connecting_to_github">Conectando a GitHub…</string>
-    <string name="enter_code_on_github">Digite este código em GitHub</string>
-    <string name="code_instructions">Abra GitHub em seu navegador e digite o código abaixo para fazer login</string>
+    <string name="github_sign_in">Iniciar sessão com o GitHub</string>
+    <string name="sign_in_to_increase_limit">Inicie sessão para aumentar o limite de pedidos da API</string>
+    <string name="connecting_to_github">A ligar ao GitHub…</string>
+    <string name="enter_code_on_github">Introduza este código no GitHub</string>
+    <string name="code_instructions">Abra o GitHub no seu navegador e introduza o código abaixo para iniciar sessão</string>
     <string name="copy_code">Copiar código</string>
     <string name="code_copied">Código copiado para a área de transferência</string>
-    <string name="open_github">Abra GitHub</string>
-    <string name="waiting_for_authorization">Aguardando autorização…</string>
-    <string name="signed_in_successfully">Login realizado com sucesso!</string>
-    <string name="signed_in">Conectado</string>
-    <string name="signed_in_as">Conectado como %s</string>
-    <string name="rate_limit_increased">Limite de taxa de API aumentado para 5.000 solicitações/hora</string>
-    <string name="sign_out">Sair</string>
-    <string name="signed_out">Desconectado</string>
+    <string name="open_github">Abrir o GitHub</string>
+    <string name="waiting_for_authorization">A aguardar autorização…</string>
+    <string name="signed_in_successfully">Sessão iniciada com sucesso!</string>
+    <string name="signed_in">Sessão iniciada</string>
+    <string name="signed_in_as">Com sessão iniciada como %s</string>
+    <string name="rate_limit_increased">Limite de pedidos da API aumentado para 5000 pedidos/hora</string>
+    <string name="sign_out">Terminar sessão</string>
+    <string name="signed_out">Sessão terminada</string>
     <string name="failed_to_get_code">Falha ao obter o código de autorização</string>
-    <string name="auth_expired">A autorização expirou. Por favor, tente novamente.</string>
+    <string name="auth_expired">A autorização expirou. Tente novamente.</string>
     <string name="unknown_error">Ocorreu um erro desconhecido</string>
-    <string name="something_went_wrong">Algo deu errado</string>
-    <string name="user">@usuário</string>
-    <string name="rate_limit_exceeded_title">Limite de taxa excedido</string>
-    <string name="rate_limit_exceeded_message">You\' excedeu o limite de taxa da API GitHub (60 solicitações/hora).\n\nFaça login com GitHub para aumentar seu limite para 5.000 solicitações/hora gratuitamente!</string>
-    <string name="rate_limit_exceeded_signed_in">You\' excedeu o limite de taxa autenticada (5.000 solicitações/hora). Aguarde alguns minutos antes de tentar novamente.</string>
-    
+    <string name="something_went_wrong">Algo correu mal</string>
+    <string name="user">\@utilizador</string>
+    <string name="rate_limit_exceeded_title">Limite de pedidos excedido</string>
+    <string name="rate_limit_exceeded_message">Excedeu o limite de pedidos da API do GitHub (60 pedidos/hora).\n\nInicie sessão com o GitHub para aumentar o seu limite para 5000 pedidos/hora gratuitamente!</string>
+    <string name="rate_limit_exceeded_signed_in">Excedeu o limite de pedidos autenticado (5000 pedidos/hora). Aguarde alguns minutos antes de tentar novamente.</string>
+
     <!-- Donate -->
     <string name="donate">Doar</string>
-    <string name="support_developer">Apoie o desenvolvedor</string>
-    <string name="donate_description">Se você achar este aplicativo útil, considere apoiar o desenvolvimento com uma pequena doação.</string>
-    <string name="scan_qr_code">Digitalize o código QR para pagar</string>
+    <string name="support_developer">Apoie o programador</string>
+    <string name="donate_description">Se considerar esta aplicação útil, pondere apoiar o desenvolvimento com um pequeno donativo.</string>
+    <string name="scan_qr_code">Leia o código QR para pagar</string>
     <string name="upi_qr_code">Código QR UPI</string>
-    <string name="upi_id">ID da UPI</string>
-    <string name="copy">Cópia</string>
+    <string name="upi_id">ID UPI</string>
+    <string name="copy">Copiar</string>
     <string name="upi_id_copied">ID UPI copiado para a área de transferência</string>
     <string name="thank_you_message">Obrigado pelo seu apoio! ❤️</string>
-    <string name="pay_with_upi_app">Pague com o aplicativo UPI</string>
-    <string name="no_upi_apps_found">Nenhum aplicativo de pagamento UPI encontrado no seu dispositivo</string>
-    <string name="payment_app_icon">Ícone do aplicativo de pagamento</string>
+    <string name="pay_with_upi_app">Pagar com aplicação UPI</string>
+    <string name="no_upi_apps_found">Nenhuma aplicação de pagamento UPI encontrada no seu dispositivo</string>
+    <string name="payment_app_icon">Ícone da aplicação de pagamento</string>
     <string name="pay">Pagar</string>
-    <string name="cannot_open_payment_app">Não é possível abrir o aplicativo de pagamento</string>
-    <string name="buy_me_a_coffee">Compre-me um café</string>
-    <string name="support_buy_me_a_coffee">Suporte no Buy Me A Coffee</string>
-    
+    <string name="cannot_open_payment_app">Não é possível abrir a aplicação de pagamento</string>
+    <string name="buy_me_a_coffee">Buy Me A Coffee</string>
+    <string name="support_buy_me_a_coffee">Apoie no Buy Me A Coffee</string>
+
     <!-- Open Source Licenses -->
     <string name="open_source_licenses">Licenças de código aberto</string>
-    <string name="source_code">Código Fonte</string>
-    
+    <string name="source_code">Código-fonte</string>
+
     <!-- Dynamic content format strings -->
     <string name="download_progress">%1$s (%2$s/%3$s)</string>
     <string name="download_starting">0%%</string>
     <string name="page_indicator">%1$d/%2$d</string>
     <string name="version_format">Versão %s</string>
-    <string name="username_format">@%s</string>
+    <string name="username_format">\@%s</string>
     <string name="error_with_retry">%1$s\n\n%2$s</string>
-    
+
     <!-- My Apps -->
-    <string name="my_apps">Meus aplicativos</string>
-    <string name="no_favorite_apps">Nenhum aplicativo favorito ainda</string>
-    <string name="no_favorite_apps_hint">Toque no ícone de coração em qualquer aplicativo para adicioná-lo aqui</string>
+    <string name="my_apps">As minhas aplicações</string>
+    <string name="no_favorite_apps">Ainda não há aplicações favoritas</string>
+    <string name="no_favorite_apps_hint">Toque no ícone de coração em qualquer aplicação para a adicionar aqui</string>
     <string name="add_to_favorites">Adicionar aos favoritos</string>
     <string name="remove_from_favorites">Remover dos favoritos</string>
     <string name="added_to_favorites">Adicionado aos favoritos</string>
     <string name="removed_from_favorites">Removido dos favoritos</string>
-    <string name="favorite_apps">Aplicativos favoritos</string>
-    <string name="no_installed_apps">Nenhum aplicativo instalado</string>
-    <string name="no_installed_apps_hint">Os aplicativos que você instalar dos seus favoritos aparecerão aqui</string>
-    
+    <string name="favorite_apps">Aplicações favoritas</string>
+    <string name="no_installed_apps">Nenhuma aplicação instalada</string>
+    <string name="no_installed_apps_hint">As aplicações que instalar a partir dos seus favoritos aparecerão aqui</string>
+
     <!-- Appearance -->
-    <string name="appearance">Aparência</string>
+    <string name="appearance">Aspeto</string>
     <string name="theme_system">Sistema</string>
-    <string name="theme_for_you">Para você</string>
+    <string name="theme_for_you">Para si</string>
     <string name="theme_dark">Escuro</string>
-    <string name="theme_light">Luz</string>
-    
+    <string name="theme_light">Claro</string>
+
     <!-- Download Settings -->
-    <string name="download_settings">Baixar configurações</string>
-    <string name="proxy">Procurador</string>
-    <string name="mirror_proxy_description">Para países ou regiões onde GitHub está bloqueado, use um proxy para fazer download.</string>
-    <string name="enable_mirror_proxy">Habilitar proxy espelhado</string>
+    <string name="download_settings">Definições de transferência</string>
+    <string name="proxy">Proxy</string>
+    <string name="mirror_proxy_description">Para países ou regiões onde o GitHub está bloqueado, utilize um proxy para transferir.</string>
+    <string name="enable_mirror_proxy">Ativar proxy espelho</string>
     <string name="proxy_url_hint">URL do proxy (por exemplo, https://gh-proxy.com/)</string>
     <string name="popular_proxies">Proxies populares</string>
-    <string name="multi_part_download">Download de várias partes</string>
-    <string name="multi_part_description">Baixe arquivos usando múltiplas conexões para velocidades mais rápidas.</string>
-    <string name="enable_multi_part">Habilitar download de várias partes</string>
-    <string name="download_threads">Baixar tópicos</string>
-    <string name="thread_count_hint">Valores mais altos podem melhorar a velocidade, mas usam mais recursos (1-32)</string>
-    <string name="download_settings_info">O proxy espelhado transforma URLs GitHub por meio de um servidor proxy. O download de várias partes divide os arquivos em partes para download paralelo.</string>
+    <string name="multi_part_download">Transferência em várias partes</string>
+    <string name="multi_part_description">Transfira ficheiros utilizando várias ligações para velocidades mais rápidas.</string>
+    <string name="enable_multi_part">Ativar transferência em várias partes</string>
+    <string name="download_threads">Threads de transferência</string>
+    <string name="thread_count_hint">Valores mais altos podem melhorar a velocidade, mas utilizam mais recursos (1-32)</string>
+    <string name="download_settings_info">O proxy espelho transforma os URLs do GitHub através de um servidor proxy. A transferência em várias partes divide os ficheiros em blocos para transferência paralela.</string>
     <string name="download_speed_format">%s/s</string>
-    <string name="select_variant">Selecione a versão</string>
+    <string name="select_variant">Selecionar versão</string>
     <string name="compatible">Compatível</string>
     <string name="incompatible">Incompatível</string>
     <string name="recommended">Recomendado</string>
-    <string name="app_mismatch_title">Incompatibilidade de aplicativo?</string>
-    <string name="app_mismatch_message">RepoStore combinou este repositório com um aplicativo instalado: %1$s (%2$s).\n\nSe este NÃO for o mesmo aplicativo, você pode optar por instalar o APK deste repositório de qualquer maneira.</string>
-    <string name="install_anyway">Instale mesmo assim</string>
-    <string name="forget_mapping">Esqueça o mapeamento</string>
+    <string name="app_mismatch_title">Incompatibilidade de aplicação?</string>
+    <string name="app_mismatch_message">O RepoStore associou este repositório a uma aplicação instalada: %1$s (%2$s).\n\nSe esta NÃO for a mesma aplicação, pode optar por instalar o APK deste repositório mesmo assim.</string>
+    <string name="install_anyway">Instalar mesmo assim</string>
+    <string name="forget_mapping">Esquecer associação</string>
     <string name="contributors">Colaboradores</string>
     <string name="no_apk_variants_available">Nenhuma variante de APK disponível</string>
     <string name="chip_ghproxy" translatable="false">gh-proxy.com</string>
@@ -245,82 +245,151 @@
 
     <!-- Categories -->
     <string name="cat_name_all">Todos</string>
-    <string name="cat_name_ai_chat">Bate-papo com IA</string>
-    <string name="cat_name_app_manager">Gerenciador de aplicativos</string>
-    <string name="cat_name_app_store_updater">Loja de aplicativos e atualizador</string>
+    <string name="cat_name_ai_chat">Conversa com IA</string>
+    <string name="cat_name_app_manager">Gestor de aplicações</string>
+    <string name="cat_name_app_store_updater">Loja de aplicações e atualizador</string>
     <string name="cat_name_battery">Bateria</string>
     <string name="cat_name_bookmark">Marcador</string>
     <string name="cat_name_browser">Navegador</string>
     <string name="cat_name_calculator">Calculadora</string>
-    <string name="cat_name_calendar_agenda">Calendário e Agenda</string>
+    <string name="cat_name_calendar_agenda">Calendário e agenda</string>
     <string name="cat_name_clock">Relógio</string>
-    <string name="cat_name_cloud_storage">Armazenamento em nuvem e sincronização de arquivos</string>
+    <string name="cat_name_cloud_storage">Armazenamento na nuvem e sincronização de ficheiros</string>
     <string name="cat_name_connectivity">Conectividade</string>
-    <string name="cat_name_contact">Contato</string>
+    <string name="cat_name_contact">Contactos</string>
     <string name="cat_name_development">Desenvolvimento</string>
     <string name="cat_name_dns_hosts">DNS e hosts</string>
-    <string name="cat_name_draw">Empate</string>
-    <string name="cat_name_ebook_reader">Leitor de e-book</string>
+    <string name="cat_name_draw">Desenho</string>
+    <string name="cat_name_ebook_reader">Leitor de e-books</string>
     <string name="cat_name_email">E-mail</string>
-    <string name="cat_name_file_encryption">Criptografia e cofre de arquivos</string>
-    <string name="cat_name_file_transfer">Transferência de arquivos</string>
+    <string name="cat_name_file_encryption">Encriptação e cofre de ficheiros</string>
+    <string name="cat_name_file_transfer">Transferência de ficheiros</string>
     <string name="cat_name_firewall">Firewall</string>
-    <string name="cat_name_finance_manager">Gerente Financeiro</string>
+    <string name="cat_name_finance_manager">Gestor financeiro</string>
     <string name="cat_name_flashlight">Lanterna</string>
     <string name="cat_name_forum">Fórum</string>
     <string name="cat_name_gallery">Galeria</string>
     <string name="cat_name_games">Jogos</string>
     <string name="cat_name_graphics">Gráficos</string>
-    <string name="cat_name_habit_tracker">Rastreador de hábitos</string>
+    <string name="cat_name_habit_tracker">Registo de hábitos</string>
     <string name="cat_name_icon_pack">Pacote de ícones</string>
     <string name="cat_name_internet">Internet</string>
     <string name="cat_name_inventory">Inventário</string>
     <string name="cat_name_keyboard_ime">Teclado e IME</string>
     <string name="cat_name_launcher">Lançador</string>
-    <string name="cat_name_local_media_player">Reprodutor de mídia local</string>
-    <string name="cat_name_location_tracker">Rastreador e Compartilhador de Localização</string>
+    <string name="cat_name_local_media_player">Leitor de multimédia local</string>
+    <string name="cat_name_location_tracker">Localizador e partilha de localização</string>
     <string name="cat_name_messaging">Mensagens</string>
     <string name="cat_name_money">Dinheiro</string>
-    <string name="cat_name_multimedia">Multimídia</string>
+    <string name="cat_name_multimedia">Multimédia</string>
     <string name="cat_name_music_audio">Música e áudio</string>
-    <string name="cat_name_video_players">Reprodutores de vídeo</string>
+    <string name="cat_name_video_players">Leitores de vídeo</string>
     <string name="cat_name_music_practice">Ferramenta de prática musical</string>
     <string name="cat_name_navigation">Navegação</string>
-    <string name="cat_name_network_analyzer">Analisador de Rede</string>
+    <string name="cat_name_network_analyzer">Analisador de rede</string>
     <string name="cat_name_news">Notícias</string>
-    <string name="cat_name_note">Observação</string>
-    <string name="cat_name_online_media_player">Reprodutor de mídia on-line</string>
-    <string name="cat_name_pass_wallet">Passe Carteira</string>
-    <string name="cat_name_fa">Senha e 2FA</string>
+    <string name="cat_name_note">Notas</string>
+    <string name="cat_name_online_media_player">Leitor de multimédia online</string>
+    <string name="cat_name_pass_wallet">Carteira de passes</string>
+    <string name="cat_name_fa">Palavra-passe e 2FA</string>
     <string name="cat_name_phone_sms">Telefone e SMS</string>
     <string name="cat_name_podcast">Podcast</string>
-    <string name="cat_name_public_transport">Transporte Público</string>
+    <string name="cat_name_public_transport">Transportes públicos</string>
     <string name="cat_name_radio">Rádio</string>
     <string name="cat_name_reading">Leitura</string>
-    <string name="cat_name_recipe_manager">Gerenciador de Receitas</string>
-    <string name="cat_name_remote_controller">Controle remoto</string>
-    <string name="cat_name_science_education">Ciência e Educação</string>
+    <string name="cat_name_recipe_manager">Gestor de receitas</string>
+    <string name="cat_name_remote_controller">Controlo remoto</string>
+    <string name="cat_name_science_education">Ciência e educação</string>
     <string name="cat_name_security">Segurança</string>
     <string name="cat_name_shopping_list">Lista de compras</string>
-    <string name="cat_name_social_network">Rede Social</string>
-    <string name="cat_name_sports_health">Esportes e Saúde</string>
-    <string name="cat_name_streaming_app">Aplicativo de streaming</string>
+    <string name="cat_name_social_network">Rede social</string>
+    <string name="cat_name_sports_health">Desporto e saúde</string>
+    <string name="cat_name_streaming_app">Aplicação de streaming</string>
     <string name="cat_name_system">Sistema</string>
-    <string name="cat_name_task">Tarefa</string>
+    <string name="cat_name_task">Tarefas</string>
     <string name="cat_name_text_editor">Editor de texto</string>
-    <string name="cat_name_theming">Tema</string>
+    <string name="cat_name_theming">Temas</string>
     <string name="cat_name_time">Tempo</string>
     <string name="cat_name_tools">Ferramentas</string>
-    <string name="cat_name_translation_dictionary">Tradução e Dicionário</string>
+    <string name="cat_name_translation_dictionary">Tradução e dicionário</string>
     <string name="cat_name_unit_convertor">Conversor de unidades</string>
-    <string name="cat_name_voice_video_chat">Bate-papo por voz e vídeo</string>
+    <string name="cat_name_voice_video_chat">Conversa por voz e vídeo</string>
     <string name="cat_name_vpn">VPN e proxy</string>
     <string name="cat_name_wallet">Carteira</string>
-    <string name="cat_name_wallpaper">Papel de parede</string>
-    <string name="cat_name_weather">Clima</string>
-    <string name="cat_name_workout">Dar certo</string>
+    <string name="cat_name_wallpaper">Fundo de ecrã</string>
+    <string name="cat_name_weather">Meteorologia</string>
+    <string name="cat_name_workout">Treino</string>
     <string name="cat_name_writing">Escrita</string>
     <string name="cat_name_productivity">Produtividade</string>
     <string name="cat_name_open_source">Código aberto</string>
     <string name="cat_name_trending">Tendências</string>
+
+    <!-- pt-BR additions -->
+    <string name="android_only">Apenas Android</string>
+    <string name="downloads">Transferências</string>
+    <string name="hinglish">Hinglish</string>
+    <string name="search_language">Pesquisar idioma…</string>
+    <string name="security_checking">A verificar segurança…</string>
+    <string name="security_verified">Verificado como seguro</string>
+    <string name="security_verified_detail">Verificado como seguro · %1$d motores</string>
+    <string name="security_flagged">Aviso de segurança</string>
+    <string name="security_flagged_detail">%1$d/%2$d motores sinalizaram este ficheiro</string>
+    <string name="security_integrity">Checksum verificado</string>
+    <string name="security_source">Versão do GitHub</string>
+    <string name="security_unknown">Versão do GitHub</string>
+    <string name="security_powered_by">Estado de segurança fornecido pelo VirusTotal</string>
+    <string name="security_info_scan">Analisado pelo VirusTotal  -  nenhuma ameaça detetada.</string>
+    <string name="security_info_integrity">Integridade verificável através do checksum SHA-256 publicado no GitHub.</string>
+    <string name="security_info_source">Instalado diretamente a partir da versão oficial do programador no GitHub.</string>
+    <string name="security_label">Segurança</string>
+    <string name="security_stat_checking">…</string>
+    <string name="security_stat_safe">Seguro</string>
+    <string name="security_stat_verified">Verificado</string>
+    <string name="security_stat_warning">Aviso</string>
+    <string name="security_stat_source">GitHub</string>
+    <string name="install_permission_prompt">Permita que esta aplicação instale aplicações e volte para continuar.</string>
+    <string name="install_permission_required">É necessária permissão para instalar aplicações. Ative-a nas definições e tente novamente.</string>
+    <string name="verifying_checksum">A verificar a integridade do APK…</string>
+    <string name="verification_mismatch">Falha na verificação de segurança: o checksum SHA-256 do APK transferido não corresponde ao digest da versão do GitHub.</string>
+    <string name="app_updates">Atualizações de aplicações</string>
+    <string name="available_updates">Atualizações disponíveis (%1$d)</string>
+    <string name="update_all">Atualizar tudo</string>
+    <string name="checking_for_updates">A procurar atualizações…</string>
+    <string name="no_updates_available">Está tudo atualizado</string>
+    <string name="no_updates_available_hint">As aplicações instaladas pelo RepoStore com atualizações disponíveis aparecerão aqui</string>
+    <string name="check_for_updates">Procurar atualizações</string>
+    <string name="updates_check_failed">Não foi possível procurar atualizações</string>
+    <string name="updating_app">A atualizar %1$s…</string>
+    <string name="update_notification_channel_name">Atualizações de aplicações</string>
+    <string name="update_notification_channel_desc">Avisa quando há atualizações disponíveis para as aplicações instaladas</string>
+    <string name="update_notification_title">Atualização disponível: %1$s</string>
+    <string name="update_notification_text">%1$s → %2$s. Toque para atualizar.</string>
+    <string name="update_notification_summary_title">Atualizações disponíveis</string>
+    <string name="update_notification_summary_text">%1$d atualizações de aplicações disponíveis</string>
+    <string name="sign_in_session_reset_subtitle">Sessão reposta  -  toque para iniciar sessão com o GitHub</string>
+    <string name="existing_account_hint">Sugestão: Se o botão Autorizar do GitHub aparecer esbatido, aguarde ~3 segundos pelo atraso de segurança do GitHub antes de tocar nele.</string>
+    <string name="reauth_reset_notice_reinstall">A sua sessão anterior do GitHub não pôde ser restaurada após reinstalar ou restaurar os dados da aplicação. Inicie sessão abaixo com a sua conta existente do GitHub para voltar a ligar.</string>
+    <string name="reauth_reset_notice_revoked">A sua sessão do GitHub expirou ou foi revogada. Inicie sessão abaixo com a sua conta existente do GitHub para voltar a ligar.</string>
+    <string name="code_copied_open_hint">Código copiado! Cole-o no GitHub (aguarde ~3s se Autorizar estiver desativado).</string>
+    <string name="get_new_code">Obter novo código</string>
+    <string name="use_token_instead">Usar token de acesso pessoal</string>
+    <string name="user_handle">\@%s</string>
+    <string name="auth_denied">A autorização foi negada ou cancelada no GitHub. Tente novamente.</string>
+    <string name="token_save_failed">Não foi possível guardar o token em segurança. Tente novamente.</string>
+    <string name="invalid_token_format">Introduza um token do GitHub válido, sem espaços.</string>
+    <string name="join_telegram">Aderir ao Telegram</string>
+    <string name="join_telegram_subtitle">Adira ao nosso canal para receber atualizações</string>
+    <string name="export_to_json">Exportar para JSON</string>
+    <string name="import_from_json">Importar de JSON</string>
+    <string name="export_successful">Exportação concluída</string>
+    <string name="import_successful">Importação concluída</string>
+    <string name="export_failed">Falha na exportação</string>
+    <string name="import_failed">Falha na importação</string>
+    <string name="all_installed">Todos instalados</string>
+    <string name="signature_mismatch_title">Atualização incompatível</string>
+    <string name="signature_mismatch_message">A versão instalada tem uma assinatura incompatível (INSTALL_FAILED_UPDATE_INCOMPATIBLE). Isto acontece quando a aplicação foi instalada anteriormente a partir de outra fonte com uma chave diferente. Para instalar esta atualização, tem de desinstalar primeiro a aplicação existente.</string>
+    <string name="uninstall_and_reinstall">Desinstalar</string>
+    <string name="version_installed_format">%1$s • Instalado: %2$s</string>
+    <string name="select_variant_subtitle">Escolha a compilação compatível com a arquitetura do seu dispositivo</string>
+    <string name="similar_apps">Aplicações semelhantes</string>
 </resources>
