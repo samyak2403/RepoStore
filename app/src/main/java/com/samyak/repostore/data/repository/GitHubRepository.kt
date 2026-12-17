@@ -24,14 +24,20 @@ import java.util.concurrent.ConcurrentHashMap
 class GitHubRepository(
     private val repoDao: RepoDao,
     private val cachedRepoDao: CachedRepoDao? = null,
-    private val apiProvider: () -> GitHubApi = { RetrofitClient.api }
+    private val apiProvider: () -> GitHubApi = { RetrofitClient.api },
+    private val awesomeCatalog: AwesomeCatalogDataSource? = null,
+    private val isSignedInProvider: () -> Boolean = { true }
 ) {
 
     companion object {
         private const val TAG = "GitHubRepository"
+        private const val CATALOG_PAGE_SIZE = 30
     }
 
     private val api get() = apiProvider()
+    private val shouldUseCatalog: Boolean get() = awesomeCatalog != null && !isSignedInProvider()
+
+    fun isUsingCatalogMode(): Boolean = shouldUseCatalog
 
     // In-memory cache. These are read/written from many parallel IO coroutines
     // (e.g. filterReposWithApk fans out with async{}), so they must be thread-safe.
@@ -78,6 +84,31 @@ class GitHubRepository(
         } catch (e: Exception) {
             emptyList()
         }
+    }
+
+    private suspend fun cacheCatalogItems(items: List<AppItem>, categoryTag: String? = null) {
+        if (items.isEmpty()) return
+        val now = System.currentTimeMillis()
+        items.forEach { item ->
+            val key = item.repo.fullName
+            item.latestRelease?.let { release ->
+                releaseCache[key] = now to release
+                apkReposCache[key] = hasInstallableAsset(release)
+            }
+        }
+        try {
+            repoDao.insertRepos(items.map { it.repo })
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to cache catalog repositories", e)
+        }
+        cacheAppItems(items, categoryTag)
+    }
+
+    private fun paginateCatalog(items: List<AppItem>, page: Int, pageSize: Int = CATALOG_PAGE_SIZE): List<AppItem> {
+        val safePage = page.coerceAtLeast(1)
+        val fromIndex = (safePage - 1) * pageSize
+        if (fromIndex >= items.size) return emptyList()
+        return items.subList(fromIndex, minOf(fromIndex + pageSize, items.size))
     }
 
     private suspend fun searchCachedAppItems(query: String): List<AppItem> {
@@ -209,7 +240,49 @@ class GitHubRepository(
     )
 
     suspend fun searchApps(query: String, page: Int = 1): Result<List<AppItem>> = withContext(Dispatchers.IO) {
-        try {
+        if (shouldUseCatalog) {
+            return@withContext try {
+                val catalog = awesomeCatalog!!
+                val trimmed = query.trim()
+                if (GitHubUrlParser.isRepoReference(trimmed)) {
+                    val info = GitHubUrlParser.parseOwnerRepo(trimmed)
+                    val catalogHit = info?.let { catalog.findOrFetchByFullName("${it.owner}/${it.name}") }
+                    if (catalogHit != null) {
+                        cacheCatalogItems(listOf(catalogHit))
+                        return@withContext Result.success(if (page <= 1) listOf(catalogHit) else emptyList())
+                    }
+                    return@withContext getAppByUrl(trimmed).map { if (page <= 1) listOf(it) else emptyList() }
+                }
+                val matched = catalog.searchAndFilter(trimmed)
+                if (page == 1 && matched.isNotEmpty()) {
+                    cacheCatalogItems(matched.take(CATALOG_PAGE_SIZE))
+                }
+                if (shouldFallbackToGitHubSearch(trimmed, matched)) {
+                    val liveResult = searchAppsFromGitHub(trimmed, page)
+                    if (liveResult.isSuccess) {
+                        val merged = mergeCatalogAndLiveItems(
+                            if (page == 1) matched else emptyList(),
+                            liveResult.getOrThrow()
+                        )
+                        return@withContext Result.success(merged)
+                    }
+                    if (matched.isNotEmpty()) {
+                        return@withContext Result.success(paginateCatalog(matched, page))
+                    }
+                    return@withContext liveResult
+                }
+                Result.success(paginateCatalog(matched, page))
+            } catch (e: Exception) {
+                val cached = searchCachedAppItems(query)
+                if (cached.isNotEmpty()) Result.success(cached) else Result.failure(e)
+            }
+        }
+
+        searchAppsFromGitHub(query, page)
+    }
+
+    private suspend fun searchAppsFromGitHub(query: String, page: Int): Result<List<AppItem>> {
+        return try {
             val primaryQuery = "$query in:name,description topic:android"
             val primaryResponse = api.searchRepositories(query = primaryQuery, sort = "stars", perPage = 40, page = page)
 
@@ -250,6 +323,22 @@ class GitHubRepository(
         }
     }
 
+    private fun shouldFallbackToGitHubSearch(trimmedQuery: String, catalogMatched: List<AppItem>): Boolean {
+        if (trimmedQuery.isBlank() || trimmedQuery.equals("android app", ignoreCase = true)) {
+            return false
+        }
+        return catalogMatched.none { item ->
+            item.repo.name.contains(trimmedQuery, ignoreCase = true) ||
+                item.repo.fullName.contains(trimmedQuery, ignoreCase = true)
+        }
+    }
+
+    private fun mergeCatalogAndLiveItems(catalogItems: List<AppItem>, liveItems: List<AppItem>): List<AppItem> {
+        if (catalogItems.isEmpty()) return liveItems
+        val seenIds = catalogItems.mapTo(HashSet()) { it.repo.id }
+        return catalogItems + liveItems.filter { it.repo.id !in seenIds }
+    }
+
     /**
      * Advanced search with Android-first cascading fallback:
      * 1. When [SearchFilters.androidOnly] is true, searches `topic:android` first.
@@ -263,7 +352,99 @@ class GitHubRepository(
         filters: SearchFilters = SearchFilters.DEFAULT,
         page: Int = 1
     ): Result<SearchResult> = withContext(Dispatchers.IO) {
-        try {
+        if (shouldUseCatalog) {
+            return@withContext try {
+                val catalog = awesomeCatalog!!
+                val trimmed = query.trim()
+                if (GitHubUrlParser.isRepoReference(trimmed)) {
+                    val info = GitHubUrlParser.parseOwnerRepo(trimmed)
+                    val catalogHit = info?.let { catalog.findOrFetchByFullName("${it.owner}/${it.name}") }
+                    if (catalogHit != null) {
+                        cacheCatalogItems(listOf(catalogHit))
+                        return@withContext Result.success(
+                            SearchResult(
+                                items = if (page <= 1) listOf(catalogHit) else emptyList(),
+                                totalCount = 1,
+                                hasNextPage = false,
+                                query = query,
+                                filters = filters
+                            )
+                        )
+                    }
+                    val urlApp = getAppByUrl(trimmed).getOrNull()
+                    if (urlApp != null) {
+                        return@withContext Result.success(
+                            SearchResult(
+                                items = if (page <= 1) listOf(urlApp) else emptyList(),
+                                totalCount = 1,
+                                hasNextPage = false,
+                                query = query,
+                                filters = filters
+                            )
+                        )
+                    }
+                }
+
+                val matched = catalog.searchAndFilter(trimmed, filters)
+                val paged = paginateCatalog(matched, page)
+                if (page == 1 && paged.isNotEmpty()) {
+                    cacheCatalogItems(paged)
+                }
+                if (shouldFallbackToGitHubSearch(trimmed, matched)) {
+                    val liveResult = advancedSearchFromGitHub(query, filters, page)
+                    if (liveResult.isSuccess) {
+                        val live = liveResult.getOrThrow()
+                        val merged = mergeCatalogAndLiveItems(
+                            if (page == 1) paged else emptyList(),
+                            live.items
+                        )
+                        return@withContext Result.success(
+                            live.copy(
+                                items = merged,
+                                totalCount = maxOf(live.totalCount, merged.size),
+                                query = query,
+                                filters = filters
+                            )
+                        )
+                    }
+                    if (matched.isNotEmpty()) {
+                        val hasNext = page.coerceAtLeast(1) * CATALOG_PAGE_SIZE < matched.size
+                        return@withContext Result.success(
+                            SearchResult(
+                                items = paged,
+                                totalCount = matched.size,
+                                hasNextPage = hasNext,
+                                query = query,
+                                filters = filters
+                            )
+                        )
+                    }
+                    return@withContext liveResult
+                }
+                val hasNext = page.coerceAtLeast(1) * CATALOG_PAGE_SIZE < matched.size
+                Result.success(
+                    SearchResult(
+                        items = paged,
+                        totalCount = matched.size,
+                        hasNextPage = hasNext,
+                        query = query,
+                        filters = filters
+                    )
+                )
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+        advancedSearchFromGitHub(query, filters, page)
+    }
+
+    private suspend fun advancedSearchFromGitHub(
+        query: String,
+        filters: SearchFilters,
+        page: Int
+    ): Result<SearchResult> {
+        return try {
             val sortBy = when (filters.sortBy) {
                 SortOption.BEST_MATCH -> if (query.isNotBlank()) null else "stars"
                 else -> filters.sortBy.apiValue.ifEmpty { null }
@@ -532,7 +713,11 @@ class GitHubRepository(
      */
     suspend fun getSearchSuggestions(query: String): List<String> = withContext(Dispatchers.IO) {
         if (query.length < 2) return@withContext emptyList()
-        
+        if (shouldUseCatalog) {
+            val catalogSuggestions = awesomeCatalog?.suggestNames(query).orEmpty()
+            if (catalogSuggestions.isNotEmpty()) return@withContext catalogSuggestions
+        }
+
         try {
             val cachedRepos = repoDao.searchRepos(query).first()
             cachedRepos.take(5).map { it.name }
@@ -542,6 +727,19 @@ class GitHubRepository(
     }
 
     suspend fun getPopularAndroidApps(page: Int = 1): Result<List<AppItem>> = withContext(Dispatchers.IO) {
+        if (shouldUseCatalog) {
+            return@withContext try {
+                val items = awesomeCatalog!!.fetchMostPopular()
+                if (page == 1 && items.isNotEmpty()) {
+                    cacheCatalogItems(items.take(CATALOG_PAGE_SIZE), "FEATURED")
+                }
+                Result.success(paginateCatalog(items, page))
+            } catch (e: Exception) {
+                val cached = getCachedAppItemsByCategory("FEATURED").ifEmpty { getAllCachedAppItems() }
+                if (cached.isNotEmpty()) Result.success(cached) else Result.failure(e)
+            }
+        }
+
         try {
             val query = "android app topic:android stars:>100"
             val response = api.searchRepositories(query = query, sort = "stars", perPage = 40, page = page)
@@ -577,6 +775,19 @@ class GitHubRepository(
     suspend fun getTrendingApps(page: Int = 1): Result<List<AppItem>> = getAppsByCategory(AppCategory.TRENDING, page)
 
     suspend fun getRecentlyUpdatedApps(page: Int = 1): Result<List<AppItem>> = withContext(Dispatchers.IO) {
+        if (shouldUseCatalog) {
+            return@withContext try {
+                val items = awesomeCatalog!!.fetchNewReleases()
+                if (page == 1 && items.isNotEmpty()) {
+                    cacheCatalogItems(items.take(CATALOG_PAGE_SIZE), "RECENTLY_UPDATED")
+                }
+                Result.success(paginateCatalog(items, page))
+            } catch (e: Exception) {
+                val cached = getCachedAppItemsByCategory("RECENTLY_UPDATED").ifEmpty { getAllCachedAppItems() }
+                if (cached.isNotEmpty()) Result.success(cached) else Result.failure(e)
+            }
+        }
+
         try {
             val query = "android app topic:android"
             val response = api.searchRepositories(query = query, sort = "updated", perPage = 30, page = page)
@@ -599,6 +810,25 @@ class GitHubRepository(
 
     suspend fun getAppsByCategory(category: AppCategory, page: Int = 1): Result<List<AppItem>> {
         return withContext(Dispatchers.IO) {
+            if (shouldUseCatalog) {
+                return@withContext try {
+                    val items = awesomeCatalog!!.fetchCategory(category)
+                    val cacheTag = if (category == AppCategory.TRENDING) "TRENDING" else category.name
+                    if (page == 1 && items.isNotEmpty()) {
+                        cacheCatalogItems(items.take(CATALOG_PAGE_SIZE), cacheTag)
+                    }
+                    Result.success(paginateCatalog(items, page))
+                } catch (e: Exception) {
+                    val cacheTag = if (category == AppCategory.TRENDING) "TRENDING" else category.name
+                    val cached = if (category == AppCategory.TRENDING) {
+                        getCachedAppItemsByCategory("TRENDING").ifEmpty { getAllCachedAppItems() }
+                    } else {
+                        getCachedAppItemsByCategory(cacheTag)
+                    }
+                    if (cached.isNotEmpty()) Result.success(cached) else Result.failure(e)
+                }
+            }
+
             try {
                 val allRepos = mutableListOf<GitHubRepo>()
                 val seenIds = mutableSetOf<Long>()
@@ -725,6 +955,13 @@ class GitHubRepository(
                 // Return cached, but also try to update in background
                 return@withContext Result.success(cached)
             }
+            if (shouldUseCatalog) {
+                val catalogHit = awesomeCatalog?.findCachedByFullName("$owner/$repoName")
+                if (catalogHit != null) {
+                    cacheCatalogItems(listOf(catalogHit))
+                    return@withContext Result.success(catalogHit.repo)
+                }
+            }
             }
 
             val cacheControl = if (forceRefresh) "no-cache" else null
@@ -822,6 +1059,13 @@ class GitHubRepository(
                 if (dbCached != null) {
                     releaseCache[cacheKey] = System.currentTimeMillis() to dbCached
                     return@withContext Result.success(dbCached)
+                }
+                if (shouldUseCatalog) {
+                    val catalogRelease = awesomeCatalog?.findCachedByFullName(cacheKey)?.latestRelease
+                    if (catalogRelease != null) {
+                        releaseCache[cacheKey] = System.currentTimeMillis() to catalogRelease
+                        return@withContext Result.success(catalogRelease)
+                    }
                 }
                 // Remembered as having no release -- avoid re-hitting the network within TTL.
                 val noReleaseTime = noReleaseRepos[cacheKey]
@@ -1128,6 +1372,7 @@ class GitHubRepository(
         screenshotCache.clear()
         developerReposCache.clear()
         apkReposCache.clear()
+        awesomeCatalog?.clearCache()
         lastFetchTime = 0L
     }
 }

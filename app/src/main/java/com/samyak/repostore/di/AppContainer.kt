@@ -3,6 +3,7 @@ package com.samyak.repostore.di
 import android.content.Context
 import com.samyak.repostore.data.api.GitHubApi
 import com.samyak.repostore.data.api.RetrofitClient
+import com.samyak.repostore.data.auth.GitHubAuth
 import com.samyak.repostore.data.db.AppDatabase
 import com.samyak.repostore.data.db.CachedRepoDao
 import com.samyak.repostore.data.db.FavoriteAppDao
@@ -11,6 +12,7 @@ import com.samyak.repostore.data.db.RepoDao
 import com.samyak.repostore.data.prefs.DownloadSettingsStore
 import com.samyak.repostore.data.prefs.ThemeSettingsStore
 import com.samyak.repostore.data.prefs.UpdateNotificationStore
+import com.samyak.repostore.data.repository.AwesomeCatalogDataSource
 import com.samyak.repostore.data.repository.GitHubRepository
 import com.samyak.repostore.util.ApkChecksumVerifier
 import com.samyak.repostore.util.ApkSecurityChecker
@@ -56,11 +58,17 @@ class AppContainer(context: Context) {
 
     private val gitHubApiProvider: () -> GitHubApi = { RetrofitClient.api }
 
+    val awesomeCatalogDataSource: AwesomeCatalogDataSource by lazy {
+        AwesomeCatalogDataSource()
+    }
+
     val repository: GitHubRepository by lazy {
         GitHubRepository(
             repoDao = repoDao,
             cachedRepoDao = cachedRepoDao,
-            apiProvider = gitHubApiProvider
+            apiProvider = gitHubApiProvider,
+            awesomeCatalog = awesomeCatalogDataSource,
+            isSignedInProvider = { GitHubAuth.isSignedIn(appContext) }
         )
     }
 
