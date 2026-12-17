@@ -1,0 +1,6 @@
+- Migrated full UI to Jetpack Compose with Material 3 theming
+- Added awesome-repostore default catalog mode for signed-out browsing
+- Added automatic live GitHub Search API fallback for non-catalog apps
+- Added New Releases section on the Apps home screen
+- Improved pre-release version comparison and GitHub URL parsing
+- Added Portuguese (pt-BR and pt-PT) translations

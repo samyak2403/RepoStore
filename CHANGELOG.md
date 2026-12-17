@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.23] - 2026-12-17
+### Added
+- **Full Jetpack Compose UI Migration**: Migrated screens and card components to Jetpack Compose with Material 3 theming, tactile press feedback, and diagonal multi-shade card gradients.
+- **`awesome-repostore` Catalog Mode**: Added `AwesomeCatalogDataSource` as the default signed-out backend (`most-popular.json`, `trending.json`, `new-releases.json`, and category catalogs), dynamically switching to live GitHub API when signed in.
+- **Home New Releases Shelf**: Added a **New Releases** section to `HomeScreen` backed by `getRecentlyUpdatedApps` and wired `ListType.UPDATED` pagination in `AppListViewModel`.
+- **Settings More Apps**: Added **IPTVMine Pro** card in Settings -> More Apps.
+- **GitCore Security & Storage**: Added SHA-256 APK integrity verification and Jetpack DataStore preferences.
+- **Localizations**: Added European Portuguese (`pt-PT`, PR #56) and completed Brazilian Portuguese (`pt-BR`, PR #54).
+
+### Fixed
+- **Search Coverage**: Added automatic live GitHub Search API fallback when signed-out catalog search has no repository name match, plus multi-stage Android/README/bare-term fallback queries.
+- **Version Comparison**: Fixed numeric pre-release comparison (`rc10` > `rc2`), segment boundary preservation, and overflow-safe digit handling in `VersionComparator`.
+- **URL Parsing**: Fixed `GitHubUrlParser` to handle GitHub URLs with `?query` parameters and `#fragment` anchors.
+- **Pagination & Ranking**: Fixed infinite pagination loop in `AppListViewModel` and stale rank badges when list items shift.
+
+---
+
 ## [1.0.22] - 2026-10-29
 ### Added
 - **Multi-Part Downloader Fallbacks**: Added automatic cascading fallback from HEAD/Range inspection to single-part GET streaming when servers or proxies do not support pre-flight probes.

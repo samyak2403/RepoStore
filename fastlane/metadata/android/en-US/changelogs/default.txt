@@ -1,6 +1,6 @@
-- Fixed APK download error ("Failed to get file info") with automatic streaming fallback
-- Added automatic fallback to direct download if mirror proxy is unavailable
-- Scoped storage improvements for modern Android versions (Android 10 - 16)
-- Enhanced Material 3 theme selector with instant dynamic color updates
-- Improved searchable language dialog with dynamic surface styling
-- Complete and accurate open-source license documentation
+- Migrated full UI to Jetpack Compose with Material 3 theming
+- Added awesome-repostore default catalog mode for signed-out browsing
+- Added automatic live GitHub Search API fallback for non-catalog apps
+- Added New Releases section on the Apps home screen
+- Improved pre-release version comparison and GitHub URL parsing
+- Added Portuguese (pt-BR and pt-PT) translations
