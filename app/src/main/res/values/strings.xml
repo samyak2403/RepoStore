@@ -39,6 +39,7 @@
 
     <!-- Home Sections -->
     <string name="recommended_for_you">Recommended for you</string>
+    <string name="new_releases">New Releases</string>
     <string name="top_free_apps">Top free apps</string>
     <string name="recently_updated">Recently updated</string>
     <string name="see_more">See more</string>

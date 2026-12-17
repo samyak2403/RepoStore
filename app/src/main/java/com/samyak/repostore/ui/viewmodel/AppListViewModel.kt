@@ -62,6 +62,16 @@ class AppListViewModel(
         }
     }
 
+    private suspend fun fetchPage(page: Int): Result<List<AppItem>> {
+        val cat = category
+        return when {
+            cat != null && parsedListType == ListType.CATEGORY -> repository.getAppsByCategory(cat, page)
+            parsedListType == ListType.UPDATED && (cat == null || cat == AppCategory.ALL) ->
+                repository.getRecentlyUpdatedApps(page)
+            else -> repository.searchApps(getQuery(), page)
+        }
+    }
+
     private fun loadApps(refresh: Boolean = false) {
         if (refresh) {
             currentPage = 1
@@ -79,13 +89,7 @@ class AppListViewModel(
                 AppListUiState.LoadingMore(loadedApps.toList())
             }
 
-            val result = if (category != null && parsedListType == ListType.CATEGORY) {
-                repository.getAppsByCategory(category, currentPage)
-            } else {
-                val query = getQuery()
-                // searchApps now filters for APK releases automatically
-                repository.searchApps(query, currentPage)
-            }
+            val result = fetchPage(currentPage)
 
             result.fold(
                 onSuccess = { apps ->
@@ -136,12 +140,7 @@ class AppListViewModel(
         viewModelScope.launch {
             _uiState.value = AppListUiState.LoadingMore(loadedApps.toList())
 
-            val result = if (category != null && parsedListType == ListType.CATEGORY) {
-                repository.getAppsByCategory(category, nextPage)
-            } else {
-                val query = getQuery()
-                repository.searchApps(query, nextPage)
-            }
+            val result = fetchPage(nextPage)
 
             result.fold(
                 onSuccess = { apps ->

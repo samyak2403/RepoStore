@@ -1,5 +1,6 @@
 package com.samyak.repostore.ui.viewmodel
 
+import com.samyak.repostore.data.model.AppCategory
 import com.samyak.repostore.data.model.AppItem
 import com.samyak.repostore.data.model.GitHubRepo
 import com.samyak.repostore.data.repository.GitHubRepository
@@ -158,5 +159,33 @@ class AppListViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value is AppListUiState.Empty)
+    }
+
+    @Test
+    fun `updated list type with ALL category loads new releases feed`() {
+        val releaseApps = listOf(createDummyAppItem(10L, "FreshRelease"))
+        coEvery { repository.getRecentlyUpdatedApps(page = 1) } returns Result.success(releaseApps)
+
+        val viewModel = AppListViewModel(repository, ListType.UPDATED.name, AppCategory.ALL.name)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("FreshRelease", (viewModel.uiState.value as AppListUiState.Success).apps.single().repo.name)
+        coVerify(exactly = 1) { repository.getRecentlyUpdatedApps(page = 1) }
+        coVerify(exactly = 0) { repository.searchApps(any(), any()) }
+    }
+
+    @Test
+    fun `HomeViewModel loads new release apps into newReleaseApps flow`() {
+        val featured = listOf(createDummyAppItem(1L, "PopularApp", stars = 1000))
+        val newReleases = listOf(createDummyAppItem(2L, "BrandNewApp", stars = 120))
+        coEvery { repository.getPopularAndroidApps(1) } returns Result.success(featured)
+        coEvery { repository.getRecentlyUpdatedApps(1) } returns Result.success(newReleases)
+        coEvery { repository.getAppsByCategory(any(), any()) } returns Result.success(emptyList())
+
+        val viewModel = HomeViewModel(repository)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("BrandNewApp", viewModel.newReleaseApps.value.single().repo.name)
+        coVerify(exactly = 1) { repository.getRecentlyUpdatedApps(1) }
     }
 }

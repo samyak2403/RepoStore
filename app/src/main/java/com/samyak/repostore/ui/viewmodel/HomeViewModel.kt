@@ -22,6 +22,10 @@ class HomeViewModel(private val repository: GitHubRepository) : ViewModel() {
     private val _categoryApps = MutableStateFlow<Map<AppCategory, List<AppItem>>>(emptyMap())
     val categoryApps: StateFlow<Map<AppCategory, List<AppItem>>> = _categoryApps.asStateFlow()
 
+    // Newly released apps section for home feed
+    private val _newReleaseApps = MutableStateFlow<List<AppItem>>(emptyList())
+    val newReleaseApps: StateFlow<List<AppItem>> = _newReleaseApps.asStateFlow()
+
     // All categories to display as sections (excluding ALL)
     val displayCategories: List<AppCategory> = AppCategory.entries.filter { it != AppCategory.ALL }
 
@@ -29,9 +33,11 @@ class HomeViewModel(private val repository: GitHubRepository) : ViewModel() {
     private val requestedCategories: MutableSet<AppCategory> = ConcurrentHashMap.newKeySet()
 
     private var loadJob: Job? = null
+    private var newReleasesJob: Job? = null
 
     init {
         loadFeaturedApps()
+        loadNewReleaseApps()
         loadInitialCategories()
     }
 
@@ -56,6 +62,18 @@ class HomeViewModel(private val repository: GitHubRepository) : ViewModel() {
                     _uiState.value = HomeUiState.Error(error.message ?: "Failed to load apps")
                 }
             )
+        }
+    }
+
+    /**
+     * Load newly released apps for the New Releases section
+     */
+    private fun loadNewReleaseApps() {
+        newReleasesJob?.cancel()
+        newReleasesJob = viewModelScope.launch {
+            repository.getRecentlyUpdatedApps(1).onSuccess { apps ->
+                _newReleaseApps.value = apps
+            }
         }
     }
 
@@ -108,6 +126,7 @@ class HomeViewModel(private val repository: GitHubRepository) : ViewModel() {
         _categoryApps.value = emptyMap()
         requestedCategories.clear()
         loadFeaturedApps()
+        loadNewReleaseApps()
         loadInitialCategories()
     }
 

@@ -84,6 +84,7 @@ fun HomeRoute(
 
     val uiState by viewModel.uiState.collectAsState()
     val categoryApps by viewModel.categoryApps.collectAsState()
+    val newReleaseApps by viewModel.newReleaseApps.collectAsState()
     var isRefreshing by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState) {
@@ -103,6 +104,7 @@ fun HomeRoute(
 
     HomeScreen(
         uiState = uiState,
+        newReleaseApps = newReleaseApps,
         displayCategories = viewModel.displayCategories,
         categoryApps = categoryApps,
         isRefreshing = isRefreshing,
@@ -119,6 +121,13 @@ fun HomeRoute(
             context.openAppListScreen(
                 ListType.FEATURED,
                 context.getString(R.string.recommended_for_you),
+                AppCategory.ALL.name
+            )
+        },
+        onNewReleasesSeeMoreClick = {
+            context.openAppListScreen(
+                ListType.UPDATED,
+                context.getString(R.string.new_releases),
                 AppCategory.ALL.name
             )
         },
@@ -140,6 +149,7 @@ fun HomeRoute(
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
+    newReleaseApps: List<AppItem>,
     displayCategories: List<AppCategory>,
     categoryApps: Map<AppCategory, List<AppItem>>,
     isRefreshing: Boolean,
@@ -150,6 +160,7 @@ fun HomeScreen(
     onLoadCategory: (AppCategory) -> Unit,
     onLoadMoreCategories: () -> Unit,
     onFeaturedSeeMoreClick: () -> Unit,
+    onNewReleasesSeeMoreClick: () -> Unit,
     onCategorySeeMoreClick: (AppCategory) -> Unit,
     onAppClick: (AppItem) -> Unit,
     modifier: Modifier = Modifier
@@ -161,6 +172,7 @@ fun HomeScreen(
     val visibleTabCategories = remember(displayCategories) { displayCategories.take(5) }
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     var pendingScrollCategory by remember { mutableStateOf<AppCategory?>(null) }
+    val categorySectionOffset = if (newReleaseApps.isNotEmpty()) 2 else 1
 
     val loadedCategorySections = remember(displayCategories, categoryApps) {
         displayCategories.mapIndexedNotNull { index, category ->
@@ -170,12 +182,12 @@ fun HomeScreen(
         }
     }
 
-    LaunchedEffect(loadedCategorySections, pendingScrollCategory) {
+    LaunchedEffect(loadedCategorySections, pendingScrollCategory, categorySectionOffset) {
         val targetCategory = pendingScrollCategory ?: return@LaunchedEffect
         val loadedIndex = loadedCategorySections.indexOfFirst { it.first == targetCategory }
         if (loadedIndex >= 0) {
             pendingScrollCategory = null
-            listState.animateScrollToItem(loadedIndex + 1)
+            listState.animateScrollToItem(loadedIndex + categorySectionOffset)
         }
     }
 
@@ -274,7 +286,7 @@ fun HomeScreen(
                             val loadedIdx = loadedCategorySections.indexOfFirst { it.first == category }
                             if (loadedIdx >= 0) {
                                 pendingScrollCategory = null
-                                scope.launch { listState.animateScrollToItem(loadedIdx + 1) }
+                                scope.launch { listState.animateScrollToItem(loadedIdx + categorySectionOffset) }
                             } else {
                                 pendingScrollCategory = category
                             }
@@ -330,9 +342,11 @@ fun HomeScreen(
                     is HomeUiState.Success -> {
                         HomeFeedList(
                             featuredSource = uiState.apps,
+                            newReleaseSource = newReleaseApps,
                             loadedCategorySections = loadedCategorySections,
                             listState = listState,
                             onFeaturedSeeMoreClick = onFeaturedSeeMoreClick,
+                            onNewReleasesSeeMoreClick = onNewReleasesSeeMoreClick,
                             onCategorySeeMoreClick = onCategorySeeMoreClick,
                             onAppClick = onAppClick
                         )
@@ -341,9 +355,11 @@ fun HomeScreen(
                     is HomeUiState.LoadingMore -> {
                         HomeFeedList(
                             featuredSource = uiState.currentApps,
+                            newReleaseSource = newReleaseApps,
                             loadedCategorySections = loadedCategorySections,
                             listState = listState,
                             onFeaturedSeeMoreClick = onFeaturedSeeMoreClick,
+                            onNewReleasesSeeMoreClick = onNewReleasesSeeMoreClick,
                             onCategorySeeMoreClick = onCategorySeeMoreClick,
                             onAppClick = onAppClick
                         )
@@ -357,9 +373,11 @@ fun HomeScreen(
 @Composable
 private fun HomeFeedList(
     featuredSource: List<AppItem>,
+    newReleaseSource: List<AppItem>,
     loadedCategorySections: List<Triple<AppCategory, List<AppItem>, AppShelf.Style>>,
     listState: androidx.compose.foundation.lazy.LazyListState,
     onFeaturedSeeMoreClick: () -> Unit,
+    onNewReleasesSeeMoreClick: () -> Unit,
     onCategorySeeMoreClick: (AppCategory) -> Unit,
     onAppClick: (AppItem) -> Unit
 ) {
@@ -367,6 +385,9 @@ private fun HomeFeedList(
         featuredSource
             .sortedByDescending { it.repo.stars }
             .take(minOf(5, featuredSource.size))
+    }
+    val newReleaseApps = remember(newReleaseSource) {
+        AppShelf.trimToShelf(newReleaseSource, AppShelf.Style.TILES)
     }
 
     LazyColumn(
@@ -382,6 +403,18 @@ private fun HomeFeedList(
                 onSeeMoreClick = onFeaturedSeeMoreClick,
                 onAppClick = onAppClick
             )
+        }
+
+        if (newReleaseApps.isNotEmpty()) {
+            item(key = "home_new_releases") {
+                StoreShelfSection(
+                    title = stringResource(R.string.new_releases),
+                    items = newReleaseApps,
+                    style = AppShelf.Style.TILES,
+                    onSeeMoreClick = onNewReleasesSeeMoreClick,
+                    onAppClick = onAppClick
+                )
+            }
         }
 
         itemsIndexed(
