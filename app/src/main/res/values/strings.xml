@@ -405,4 +405,9 @@
     <string name="cat_name_productivity">Productivity</string>
     <string name="cat_name_open_source">Open Source</string>
     <string name="cat_name_trending">Trending</string>
+
+    <string name="more_apps">More Apps</string>
+    <string name="iptvmine_pro_name" translatable="false">IPTVMine Pro</string>
+    <string name="iptvmine_pro_subtitle">Open-source Android IPTV player</string>
+    <string name="star_this_project">Star on GitHub</string>
 </resources>

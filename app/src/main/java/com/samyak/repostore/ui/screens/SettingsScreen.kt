@@ -28,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -56,6 +57,7 @@ import com.samyak.repostore.data.auth.GitHubAuth
 import com.samyak.repostore.data.prefs.ThemeSettingsStore
 import com.samyak.repostore.ui.cards.GlideAppIcon
 import com.samyak.repostore.ui.cards.applePressableCard
+import com.samyak.repostore.ui.cards.formatCompactCount
 import com.samyak.repostore.ui.cards.rememberRepoStoreCardColors
 import com.samyak.repostore.ui.cards.showComposeScreenDialog
 import com.samyak.repostore.ui.dialog.showLanguageDialog
@@ -64,6 +66,14 @@ import kotlinx.coroutines.launch
 
 private const val SOURCE_CODE_URL = "https://github.com/samyak2403/RepoStore"
 private const val TELEGRAM_URL = "https://t.me/+q2rca77Sx9phYTE1"
+private const val IPTVMINE_OWNER = "samyak2403"
+private const val IPTVMINE_REPO = "IPTVMine-Pro"
+private const val IPTVMINE_GITHUB_URL = "https://github.com/samyak2403/IPTVMine-Pro"
+private const val IPTVMINE_LOGO_URL =
+    "https://raw.githubusercontent.com/samyak2403/IPTVMine-Pro/master/Player/src/main/res/drawable/iptv_mine_logo.png"
+private const val IPTVMINE_ALT_LOGO_URL =
+    "https://raw.githubusercontent.com/samyak2403/IPTVMine-Pro/master/Player/src/main/res/drawable/iptv_mine.png"
+private const val IPTVMINE_DEFAULT_STARS = 46
 
 @Composable
 fun SettingsRoute(
@@ -120,10 +130,24 @@ fun SettingsRoute(
         resolveCurrentLanguageLabel(context)
     }
 
+    var iptvMineStars by remember { mutableIntStateOf(IPTVMINE_DEFAULT_STARS) }
+    LaunchedEffect(resumeTick, context) {
+        if (GitHubAuth.isSignedIn(context)) {
+            val repo = (context.applicationContext as? RepoStoreApp)
+                ?.repository
+                ?.getRepoDetails(IPTVMINE_OWNER, IPTVMINE_REPO)
+                ?.getOrNull()
+            if (repo != null && repo.stars > 0) {
+                iptvMineStars = repo.stars
+            }
+        }
+    }
+
     SettingsScreen(
         accountState = accountState,
         currentLanguage = currentLanguage,
         selectedThemeMode = themeMode,
+        iptvMineStars = iptvMineStars,
         showTopBar = showTopBar,
         onBackClick = onBackClick,
         onAccountClick = {
@@ -149,6 +173,8 @@ fun SettingsRoute(
                 DownloadSettingsRoute(onBackClick = dismiss)
             }
         },
+        onMoreAppClick = { context.openDetailScreen(IPTVMINE_OWNER, IPTVMINE_REPO) },
+        onMoreAppStarClick = { context.openExternalUrl(IPTVMINE_GITHUB_URL) },
         onAboutClick = {
             context.showComposeScreenDialog { dismiss ->
                 AboutScreen(
@@ -193,6 +219,7 @@ fun SettingsScreen(
     accountState: SettingsAccountState,
     currentLanguage: String,
     selectedThemeMode: Int,
+    iptvMineStars: Int,
     showTopBar: Boolean,
     onBackClick: () -> Unit,
     onAccountClick: () -> Unit,
@@ -201,6 +228,8 @@ fun SettingsScreen(
     onMyAppsClick: () -> Unit,
     onAppUpdatesClick: () -> Unit,
     onDownloadSettingsClick: () -> Unit,
+    onMoreAppClick: () -> Unit,
+    onMoreAppStarClick: () -> Unit,
     onAboutClick: () -> Unit,
     onDeveloperClick: () -> Unit,
     onDonateClick: () -> Unit,
@@ -420,6 +449,28 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
+                Text(
+                    text = stringResource(R.string.more_apps),
+                    color = colors.onSurface,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                MoreAppCard(
+                    title = stringResource(R.string.iptvmine_pro_name),
+                    subtitle = stringResource(R.string.iptvmine_pro_subtitle),
+                    iconUrls = listOf(IPTVMINE_LOGO_URL, IPTVMINE_ALT_LOGO_URL),
+                    fallbackUrl = IPTVMINE_LOGO_URL,
+                    starCount = iptvMineStars,
+                    onClick = onMoreAppClick,
+                    onStarClick = onMoreAppStarClick
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
                 SettingsRowCard(
                     iconRes = R.drawable.ic_info,
                     title = stringResource(R.string.about),
@@ -480,6 +531,97 @@ fun SettingsScreen(
                     trailingIconRes = R.drawable.ic_open_in_browser,
                     onClick = onSourceCodeClick
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoreAppCard(
+    title: String,
+    subtitle: String,
+    iconUrls: List<String>,
+    fallbackUrl: String,
+    starCount: Int,
+    onClick: () -> Unit,
+    onStarClick: () -> Unit
+) {
+    val colors = rememberRepoStoreCardColors()
+    val cardShape = RoundedCornerShape(14.dp)
+    val pillShape = RoundedCornerShape(999.dp)
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .applePressableCard(onClick = onClick, scaleDown = 0.985f),
+        shape = cardShape,
+        color = colors.surfaceVariant
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            GlideAppIcon(
+                iconUrls = iconUrls,
+                fallbackUrl = fallbackUrl,
+                contentDescription = title,
+                size = 44.dp,
+                shape = RoundedCornerShape(11.dp),
+                borderStroke = BorderStroke(0.5.dp, colors.outlineVariant)
+            )
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    color = colors.onSurface,
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    color = colors.onSurfaceVariant,
+                    fontSize = 12.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            Surface(
+                modifier = Modifier
+                    .clip(pillShape)
+                    .applePressableCard(onClick = onStarClick, scaleDown = 0.94f),
+                shape = pillShape,
+                color = colors.surfaceContainerLow,
+                border = BorderStroke(0.75.dp, colors.outlineVariant)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_star),
+                        contentDescription = stringResource(R.string.star_this_project),
+                        tint = colors.starYellow,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = formatCompactCount(starCount),
+                        color = colors.onSurface,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
     }
