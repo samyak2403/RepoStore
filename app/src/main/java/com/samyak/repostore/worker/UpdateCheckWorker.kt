@@ -15,9 +15,9 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.samyak.repostore.MainActivity
 import com.samyak.repostore.R
 import com.samyak.repostore.RepoStoreApp
-import com.samyak.repostore.ui.activity.DetailActivity
 import com.samyak.repostore.util.AppInstaller
 import com.samyak.repostore.util.VersionComparator
 import kotlinx.coroutines.flow.first
@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.first
  *  2. For each mapping that is still installed, reads the installed versionName.
  *  3. Fetches the latest GitHub release and compares tags using [VersionComparator].
  *  4. If newer AND the user hasn't already been notified about that exact tag,
- *     posts a notification that deep-links into [DetailActivity] to perform the update.
+ *     posts a notification that deep-links into [MainActivity] to open the app detail screen.
  */
 class UpdateCheckWorker(
     appContext: Context,
@@ -112,7 +112,7 @@ class UpdateCheckWorker(
         installedVersion: String,
         latestTag: String
     ) {
-        val detailIntent = DetailActivity.newIntent(context, owner, repo).apply {
+        val detailIntent = MainActivity.newDetailIntent(context, owner, repo).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
 

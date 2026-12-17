@@ -1,26 +1,30 @@
 package com.samyak.repostore.ui.adapter
 
-import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
-import com.samyak.repostore.R
-import com.samyak.repostore.databinding.ItemScreenshotBinding
+import com.samyak.repostore.ui.cards.ScreenshotCard
 
 class ScreenshotAdapter(
     private val onScreenshotClick: (String, Int) -> Unit
 ) : ListAdapter<String, ScreenshotAdapter.ScreenshotViewHolder>(ScreenshotDiffCallback()) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ScreenshotViewHolder {
-        val binding = ItemScreenshotBinding.inflate(
-            LayoutInflater.from(parent.context),
-            parent,
-            false
-        )
-        return ScreenshotViewHolder(binding)
+        val composeView = ComposeView(parent.context).apply {
+            layoutParams = RecyclerView.LayoutParams(
+                RecyclerView.LayoutParams.WRAP_CONTENT,
+                RecyclerView.LayoutParams.WRAP_CONTENT
+            )
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        }
+        return ScreenshotViewHolder(composeView)
     }
 
     override fun onBindViewHolder(holder: ScreenshotViewHolder, position: Int) {
@@ -28,23 +32,25 @@ class ScreenshotAdapter(
     }
 
     inner class ScreenshotViewHolder(
-        private val binding: ItemScreenshotBinding
-    ) : RecyclerView.ViewHolder(binding.root) {
+        composeView: ComposeView
+    ) : RecyclerView.ViewHolder(composeView) {
+
+        private var boundUrl by mutableStateOf<String?>(null)
+        private var boundPosition by mutableIntStateOf(0)
+
+        init {
+            composeView.setContent {
+                val url = boundUrl ?: return@setContent
+                ScreenshotCard(
+                    imageUrl = url,
+                    onClick = { onScreenshotClick(url, boundPosition) }
+                )
+            }
+        }
 
         fun bind(imageUrl: String, position: Int) {
-            Glide.with(binding.ivScreenshot)
-                .load(imageUrl)
-                .placeholder(R.drawable.bg_screenshot_placeholder)
-                .error(R.drawable.bg_screenshot_placeholder)
-                .transition(DrawableTransitionOptions.withCrossFade())
-                .into(binding.ivScreenshot)
-
-            val clickListener = { _: android.view.View ->
-                onScreenshotClick(imageUrl, position)
-            }
-            
-            binding.root.setOnClickListener(clickListener)
-            binding.ivScreenshot.setOnClickListener(clickListener)
+            boundUrl = imageUrl
+            boundPosition = position
         }
     }
 

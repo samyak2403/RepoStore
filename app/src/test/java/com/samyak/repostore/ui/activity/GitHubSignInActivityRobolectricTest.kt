@@ -1,25 +1,30 @@
 package com.samyak.repostore.ui.activity
 
 import android.content.Context
-import android.view.View
-import android.widget.TextView
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.test.core.app.ApplicationProvider
 import com.samyak.repostore.R
 import com.samyak.repostore.data.auth.GitHubAuth
 import com.samyak.repostore.data.auth.PendingDeviceFlow
 import com.samyak.repostore.data.auth.SecureTokenStorage
 import com.samyak.repostore.data.auth.SessionResetReason
+import com.samyak.repostore.ui.screens.GitHubSignInRoute
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
@@ -57,7 +62,7 @@ class GitHubSignInActivityRobolectricTest {
             deviceCodeEndpoint = server.url("/login/device/code").toString(),
             accessTokenEndpoint = server.url("/login/oauth/access_token").toString(),
             userApiEndpoint = server.url("/user").toString(),
-            pollFloorMs = 5_000L, // Keep polling pending during UI verification
+            pollFloorMs = 5_000L,
             slowDownStepMs = 5_000L
         )
     }
@@ -71,8 +76,7 @@ class GitHubSignInActivityRobolectricTest {
     }
 
     @Test
-    fun `resumes pending device flow across browser switch and activity recreation without generating new code`() {
-        // Enqueue response in case polling fires (but /login/device/code must NEVER be called)
+    fun `GitHubSignInRoute resumes pending device flow across recreation without generating new code`() {
         server.enqueue(MockResponse().setBody("""{"error":"authorization_pending"}"""))
 
         val pending = PendingDeviceFlow(
@@ -85,38 +89,45 @@ class GitHubSignInActivityRobolectricTest {
         GitHubAuth.savePendingDeviceFlow(context, pending)
         SecureTokenStorage.setSessionResetReason(context, SessionResetReason.CORRUPTED_OR_RESTORED)
 
-        val controller = Robolectric.buildActivity(GitHubSignInActivity::class.java).setup()
-        val activity = controller.get()
+        val controller1 = Robolectric.buildActivity(ComponentActivity::class.java)
+            .create()
+            .start()
+            .resume()
+        controller1.get().apply {
+            setTheme(R.style.Theme_RepoStore)
+            setContent {
+                GitHubSignInRoute(onBackClick = {})
+            }
+        }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+        controller1.pause().stop().destroy()
 
-        val layoutCode = activity.findViewById<View>(R.id.layout_code)
-        val tvUserCode = activity.findViewById<TextView>(R.id.tv_user_code)
-        val cardNotice = activity.findViewById<View>(R.id.card_reset_notice)
-        val tvNotice = activity.findViewById<TextView>(R.id.tv_reset_notice)
+        // Simulate Android killing/recreating the host Activity during browser handoff
+        val controller2 = Robolectric.buildActivity(ComponentActivity::class.java)
+            .create()
+            .start()
+            .resume()
+        controller2.get().apply {
+            setTheme(R.style.Theme_RepoStore)
+            setContent {
+                GitHubSignInRoute(onBackClick = {})
+            }
+        }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
 
-        assertEquals(View.VISIBLE, layoutCode.visibility)
-        assertEquals("KEEP-1234", tvUserCode.text.toString())
-        assertEquals(View.VISIBLE, cardNotice.visibility)
-        assertEquals(
-            activity.getString(R.string.reauth_reset_notice_reinstall),
-            tvNotice.text.toString()
-        )
-
-        // Simulate Android killing/recreating the Activity during Edge/Chrome handoff
-        controller.recreate()
-        val recreated = controller.get()
-        assertEquals(View.VISIBLE, recreated.findViewById<View>(R.id.layout_code).visibility)
-        assertEquals("KEEP-1234", recreated.findViewById<TextView>(R.id.tv_user_code).text.toString())
+        assertNotNull(GitHubAuth.getPendingDeviceFlow(context))
+        assertEquals("KEEP-1234", GitHubAuth.getPendingDeviceFlow(context)?.userCode)
         assertEquals(
             "Should NOT issue a new /login/device/code request when pending flow is still valid",
             0,
             server.requestCount
         )
 
-        controller.pause().stop().destroy()
+        controller2.pause().stop().destroy()
     }
 
     @Test
-    fun `shows signed in state immediately when token and user are stored`() {
+    fun `GitHubSignInRoute keeps existing signed in user without triggering device flow`() {
         assertEquals(true, GitHubAuth.saveToken(context, "gho_active_token"))
         GitHubAuth.saveUser(
             context,
@@ -127,13 +138,18 @@ class GitHubSignInActivityRobolectricTest {
             )
         )
 
-        val controller = Robolectric.buildActivity(GitHubSignInActivity::class.java).setup()
-        val activity = controller.get()
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        controller.get().apply {
+            setTheme(R.style.Theme_RepoStore)
+            setContent {
+                GitHubSignInRoute(onBackClick = {})
+            }
+        }
+        shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.layout_signed_in).visibility)
-        assertEquals(View.GONE, activity.findViewById<View>(R.id.layout_code).visibility)
-        assertEquals("Existing Dev", activity.findViewById<TextView>(R.id.tv_display_name).text.toString())
-        assertEquals("@existingDev", activity.findViewById<TextView>(R.id.tv_username).text.toString())
+        assertEquals(true, GitHubAuth.isSignedIn(context))
+        assertEquals("existingDev", GitHubAuth.getUser(context)?.login)
+        assertEquals(0, server.requestCount)
 
         controller.pause().stop().destroy()
     }

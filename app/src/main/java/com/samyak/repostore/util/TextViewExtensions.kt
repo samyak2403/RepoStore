@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 /**
  * Global LRU Cache for parsed real app names. Keep last 300 apps to prevent repeated parsing.
  */
-private val appNameCache = LruCache<String, String>(300)
+internal val appNameCache = LruCache<String, String>(300)
 
 /**
  * Lazily loads the Real Application Name into the TextView.

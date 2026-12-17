@@ -1,5 +1,6 @@
 package com.samyak.repostore.ui.activity
 
+import com.samyak.repostore.ui.screens.openSourceLibraries
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -10,7 +11,7 @@ class LicensesActivityTest {
 
     @Test
     fun getLibraries_containsAllCoreAndThirdPartyDependencies() {
-        val libraries = LicensesActivity.getLibraries()
+        val libraries = openSourceLibraries()
 
         assertTrue("Expected at least 20 libraries listed", libraries.size >= 20)
 

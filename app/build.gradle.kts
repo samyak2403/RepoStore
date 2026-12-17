@@ -1,11 +1,22 @@
-import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.util.Properties
 
 plugins {
   alias(libs.plugins.android.application)
+  alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.google.devtools.ksp)
-  alias(libs.plugins.secrets)
-  alias(libs.plugins.google.services)
 }
+
+// Load local.properties for secrets like GITHUB_CLIENT_ID
+val localProps = Properties().apply {
+  val file = rootProject.file("local.properties")
+  if (file.exists()) file.inputStream().use { this.load(it) }
+}
+val localGithubClientId = (localProps.getProperty("GITHUB_CLIENT_ID") ?: "Ov23liinOZYK0IduPvuO").trim()
+
+// VirusTotal API key used to verify APK security status on the detail screen.
+// To use your own: add VIRUSTOTAL_API_KEY=your_key to local.properties.
+// Get a free key at: https://www.virustotal.com/gui/my-apikey
+val virusTotalApiKey = (localProps.getProperty("VIRUSTOTAL_API_KEY") ?: "").trim()
 
 android {
   namespace = "com.samyak.repostore"
@@ -19,25 +30,8 @@ android {
     versionName = "1.0.22"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    buildConfigField("String", "VIRUSTOTAL_API_KEY", "\"\"")
-  }
-
-  // Do not remove or modify these signingConfigs. They are necessary for building, installing,
-  // and updating Android apps in AI Studio.
-  signingConfigs {
-    create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
-      storeFile = file(keystorePath)
-      storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = "upload"
-      keyPassword = System.getenv("KEY_PASSWORD")
-    }
-    create("debugConfig") {
-      storeFile = file("${rootDir}/debug.keystore")
-      storePassword = "android"
-      keyAlias = "androiddebugkey"
-      keyPassword = "android"
-    }
+    buildConfigField("String", "GITHUB_CLIENT_ID", "\"${localGithubClientId}\"")
+    buildConfigField("String", "VIRUSTOTAL_API_KEY", "\"${virusTotalApiKey}\"")
   }
 
   buildTypes {
@@ -45,14 +39,9 @@ android {
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
-      // AI Studio.
-      signingConfig = signingConfigs.getByName("release")
-    }
-    debug {
-      // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
-      // AI Studio.
-      signingConfig = signingConfigs.getByName("debugConfig")
+      // Reproducible builds: never embed local secrets in the published APK.
+      // F-Droid builds with no local.properties, so the release must too.
+      buildConfigField("String", "VIRUSTOTAL_API_KEY", "\"\"")
     }
   }
   compileOptions {
@@ -62,6 +51,7 @@ android {
   buildFeatures {
     viewBinding = true
     buildConfig = true
+    compose = true
   }
   packaging {
     resources {
@@ -91,16 +81,6 @@ kotlin {
     freeCompilerArgs.add("-Xannotation-default-target=param-property")
   }
 }
-
-// Configure the Secrets Gradle Plugin to use .env and .env.example files
-// to match the convention used in Web projects.
-secrets {
-  propertiesFileName = ".env"
-  defaultPropertiesFileName = ".env.example"
-  ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
-}
-
-googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
 
 dependencies {
   implementation(project(":GitCore"))
@@ -152,6 +132,16 @@ dependencies {
 
   // Preferences DataStore
   implementation(libs.androidx.datastore.preferences)
+
+  // Jetpack Compose
+  implementation(platform(libs.androidx.compose.bom))
+  implementation(libs.androidx.activity.compose)
+  implementation(libs.androidx.compose.ui)
+  implementation(libs.androidx.compose.ui.graphics)
+  implementation(libs.androidx.compose.ui.tooling.preview)
+  implementation(libs.androidx.compose.material3)
+  debugImplementation(libs.androidx.compose.ui.tooling)
+  debugImplementation(libs.androidx.compose.ui.test.manifest)
 
   // Unit & Robolectric Testing
   testImplementation(libs.junit)

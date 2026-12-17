@@ -1,5 +1,6 @@
 package com.samyak.repostore.ui.dialog
 
+import android.content.Context
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import com.samyak.repostore.R
@@ -8,7 +9,11 @@ import com.samyak.repostore.R
  * Helper extension to show the searchable language selection dialog.
  */
 fun Fragment.showLanguageDialog() {
-    val context = requireContext()
+    requireContext().showLanguageDialog()
+}
+
+fun Context.showLanguageDialog() {
+    val context = this
     val rawLocales = context.assets.locales ?: arrayOf()
 
     // Filter empty and distinct by full tag to build a list

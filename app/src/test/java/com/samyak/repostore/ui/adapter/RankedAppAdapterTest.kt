@@ -122,10 +122,10 @@ class RankedAppAdapterTest {
 
         // Initial bind at rank 1
         adapter.onBindViewHolder(viewHolder, 0)
-        assertEquals("1", viewHolder.binding.tvRank.text.toString())
+        assertEquals(1, viewHolder.boundRank)
 
         // Partial bind with PAYLOAD_RANK to rank 5
         adapter.onBindViewHolder(viewHolder, 4, mutableListOf(RankedAppAdapter.PAYLOAD_RANK))
-        assertEquals("5", viewHolder.binding.tvRank.text.toString())
+        assertEquals(5, viewHolder.boundRank)
     }
 }

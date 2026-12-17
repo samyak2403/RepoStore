@@ -1,60 +1,62 @@
 package com.samyak.repostore.ui.adapter
 
-import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.recyclerview.widget.RecyclerView
-import com.samyak.repostore.R
 import com.samyak.repostore.data.model.AppCategory
-import com.samyak.repostore.databinding.ItemCategoryChipBinding
+import com.samyak.repostore.ui.cards.CategoryChipCard
 
 class CategoryAdapter(
     private val onCategorySelected: (AppCategory) -> Unit
 ) : RecyclerView.Adapter<CategoryAdapter.CategoryViewHolder>() {
-    
+
     private val categories = AppCategory.entries.toList()
-    private var selectedCategory = AppCategory.ALL
-    
+    private val selectedCategoryState = mutableStateOf(AppCategory.ALL)
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CategoryViewHolder {
-        val binding = ItemCategoryChipBinding.inflate(
-            LayoutInflater.from(parent.context),
-            parent,
-            false
-        )
-        return CategoryViewHolder(binding)
+        val composeView = ComposeView(parent.context).apply {
+            layoutParams = RecyclerView.LayoutParams(
+                RecyclerView.LayoutParams.WRAP_CONTENT,
+                RecyclerView.LayoutParams.WRAP_CONTENT
+            )
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        }
+        return CategoryViewHolder(composeView)
     }
-    
+
     override fun onBindViewHolder(holder: CategoryViewHolder, position: Int) {
         holder.bind(categories[position])
     }
-    
+
     override fun getItemCount() = categories.size
-    
+
     fun setSelectedCategory(category: AppCategory) {
-        val oldPosition = categories.indexOf(selectedCategory)
-        val newPosition = categories.indexOf(category)
-        selectedCategory = category
-        notifyItemChanged(oldPosition)
-        notifyItemChanged(newPosition)
+        selectedCategoryState.value = category
     }
-    
+
     inner class CategoryViewHolder(
-        private val binding: ItemCategoryChipBinding
-    ) : RecyclerView.ViewHolder(binding.root) {
-        
+        composeView: ComposeView
+    ) : RecyclerView.ViewHolder(composeView) {
+
+        private var boundCategory by mutableStateOf<AppCategory?>(null)
+
         init {
-            binding.chipCategory.setOnClickListener {
-                val position = bindingAdapterPosition
-                if (position != RecyclerView.NO_POSITION) {
-                    onCategorySelected(categories[position])
-                }
+            composeView.setContent {
+                val category = boundCategory ?: return@setContent
+                CategoryChipCard(
+                    category = category,
+                    selected = category == selectedCategoryState.value,
+                    onClick = { onCategorySelected(category) }
+                )
             }
         }
-        
+
         fun bind(category: AppCategory) {
-            binding.chipCategory.apply {
-                text = binding.root.context.getString(category.titleRes)
-                isChecked = category == selectedCategory
-            }
+            boundCategory = category
         }
     }
 }

@@ -1,10 +1,14 @@
 package com.samyak.repostore.ui.adapter
 
 import android.graphics.drawable.Drawable
-import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.recyclerview.widget.RecyclerView
-import com.samyak.repostore.databinding.ItemPaymentAppBinding
+import com.samyak.repostore.ui.cards.PaymentAppCard
 
 data class PaymentAppInfo(
     val appName: String,
@@ -17,22 +21,35 @@ class PaymentAppAdapter(
     private val onPayClick: (PaymentAppInfo) -> Unit
 ) : RecyclerView.Adapter<PaymentAppAdapter.ViewHolder>() {
 
-    inner class ViewHolder(private val binding: ItemPaymentAppBinding) :
-        RecyclerView.ViewHolder(binding.root) {
+    inner class ViewHolder(composeView: ComposeView) :
+        RecyclerView.ViewHolder(composeView) {
+
+        private var boundApp by mutableStateOf<PaymentAppInfo?>(null)
+
+        init {
+            composeView.setContent {
+                val app = boundApp ?: return@setContent
+                PaymentAppCard(
+                    app = app,
+                    onPayClick = { onPayClick(app) }
+                )
+            }
+        }
 
         fun bind(app: PaymentAppInfo) {
-            binding.ivAppIcon.setImageDrawable(app.icon)
-            binding.tvAppName.text = app.appName
-            binding.btnPay.setOnClickListener { onPayClick(app) }
-            binding.root.setOnClickListener { onPayClick(app) }
+            boundApp = app
         }
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val binding = ItemPaymentAppBinding.inflate(
-            LayoutInflater.from(parent.context), parent, false
-        )
-        return ViewHolder(binding)
+        val composeView = ComposeView(parent.context).apply {
+            layoutParams = RecyclerView.LayoutParams(
+                RecyclerView.LayoutParams.MATCH_PARENT,
+                RecyclerView.LayoutParams.WRAP_CONTENT
+            )
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        }
+        return ViewHolder(composeView)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {

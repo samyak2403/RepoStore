@@ -1,108 +1,62 @@
 package com.samyak.repostore.ui.adapter
 
-import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
-import com.samyak.repostore.R
 import com.samyak.repostore.data.model.AppItem
-import com.samyak.repostore.data.model.AppTag
-import com.samyak.repostore.databinding.ItemAppCardBinding
-import com.samyak.repostore.util.loadIconWithFallback
-import com.samyak.repostore.util.loadRealAppName
-import java.text.NumberFormat
-import java.util.Locale
+import com.samyak.repostore.ui.cards.AppListCard
 
 class AppListAdapter(
     private val onItemClick: (AppItem) -> Unit
 ) : ListAdapter<AppItem, AppListAdapter.AppViewHolder>(AppDiffCallback()) {
-    
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AppViewHolder {
-        val binding = ItemAppCardBinding.inflate(
-            LayoutInflater.from(parent.context),
-            parent,
-            false
-        )
-        return AppViewHolder(binding)
+        val composeView = ComposeView(parent.context).apply {
+            layoutParams = RecyclerView.LayoutParams(
+                RecyclerView.LayoutParams.MATCH_PARENT,
+                RecyclerView.LayoutParams.WRAP_CONTENT
+            )
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        }
+        return AppViewHolder(composeView)
     }
-    
+
     override fun onBindViewHolder(holder: AppViewHolder, position: Int) {
         holder.bind(getItem(position))
     }
-    
+
     inner class AppViewHolder(
-        private val binding: ItemAppCardBinding
-    ) : RecyclerView.ViewHolder(binding.root) {
-        
+        composeView: ComposeView
+    ) : RecyclerView.ViewHolder(composeView) {
+
+        private var boundItem by mutableStateOf<AppItem?>(null)
+
         init {
-            binding.root.setOnClickListener {
-                val position = bindingAdapterPosition
-                if (position != RecyclerView.NO_POSITION) {
-                    onItemClick(getItem(position))
-                }
+            composeView.setContent {
+                val item = boundItem ?: return@setContent
+                AppListCard(
+                    item = item,
+                    onClick = { onItemClick(item) }
+                )
             }
         }
-        
+
         fun bind(item: AppItem) {
-            val repo = item.repo
-            
-            binding.apply {
-                tvAppName.loadRealAppName(repo)
-                tvDeveloper.text = repo.owner.login
-                tvDescription.text = repo.description ?: "No description available"
-                tvStars.text = formatNumber(repo.stars)
-                tvLanguage.text = repo.language ?: "Unknown"
-                
-                // Version from release
-                if (item.latestRelease != null) {
-                    tvVersion.text = item.latestRelease.tagName
-                    tvVersion.visibility = View.VISIBLE
-                } else {
-                    tvVersion.visibility = View.GONE
-                }
-                
-                // Tag badge
-                when (item.tag) {
-                    AppTag.NEW -> {
-                        chipTag.visibility = View.VISIBLE
-                        chipTag.text = itemView.context.getString(R.string.tag_new)
-                        chipTag.setChipBackgroundColorResource(R.color.tag_new)
-                    }
-                    AppTag.UPDATED -> {
-                        chipTag.visibility = View.VISIBLE
-                        chipTag.text = itemView.context.getString(R.string.tag_updated)
-                        chipTag.setChipBackgroundColorResource(R.color.tag_updated)
-                    }
-                    AppTag.ARCHIVED -> {
-                        chipTag.visibility = View.VISIBLE
-                        chipTag.text = itemView.context.getString(R.string.tag_archived)
-                        chipTag.setChipBackgroundColorResource(R.color.tag_archived)
-                    }
-                    null -> chipTag.visibility = View.GONE
-                }
-                
-                // Load high-resolution icon with fallbacks
-                ivAppIcon.loadIconWithFallback(item.iconUrls, repo.owner.avatarUrl, circleCrop = true)
-            }
-        }
-        
-        private fun formatNumber(number: Int): String {
-            return when {
-                number >= 1_000_000 -> String.format(Locale.US, "%.1fM", number / 1_000_000.0)
-                number >= 1_000 -> String.format(Locale.US, "%.1fK", number / 1_000.0)
-                else -> NumberFormat.getInstance(Locale.US).format(number)
-            }
+            boundItem = item
         }
     }
-    
+
     class AppDiffCallback : DiffUtil.ItemCallback<AppItem>() {
         override fun areItemsTheSame(oldItem: AppItem, newItem: AppItem): Boolean {
             return oldItem.repo.id == newItem.repo.id
         }
-        
+
         override fun areContentsTheSame(oldItem: AppItem, newItem: AppItem): Boolean {
             return oldItem == newItem
         }

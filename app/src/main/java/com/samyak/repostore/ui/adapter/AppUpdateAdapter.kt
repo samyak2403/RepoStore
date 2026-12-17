@@ -1,16 +1,16 @@
 package com.samyak.repostore.ui.adapter
 
-import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.samyak.repostore.R
-import com.samyak.repostore.databinding.ItemAppUpdateBinding
+import com.samyak.repostore.ui.cards.AppUpdateCard
 import com.samyak.repostore.ui.viewmodel.AppUpdate
-import com.samyak.repostore.util.ApkArchitectureHelper
-import java.util.Locale
 
 class AppUpdateAdapter(
     private val onUpdateClick: (AppUpdate) -> Unit,
@@ -35,10 +35,14 @@ class AppUpdateAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): UpdateViewHolder {
-        val binding = ItemAppUpdateBinding.inflate(
-            LayoutInflater.from(parent.context), parent, false
-        )
-        return UpdateViewHolder(binding)
+        val composeView = ComposeView(parent.context).apply {
+            layoutParams = RecyclerView.LayoutParams(
+                RecyclerView.LayoutParams.MATCH_PARENT,
+                RecyclerView.LayoutParams.WRAP_CONTENT
+            )
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        }
+        return UpdateViewHolder(composeView)
     }
 
     override fun onBindViewHolder(holder: UpdateViewHolder, position: Int) {
@@ -46,62 +50,27 @@ class AppUpdateAdapter(
     }
 
     inner class UpdateViewHolder(
-        private val binding: ItemAppUpdateBinding
-    ) : RecyclerView.ViewHolder(binding.root) {
+        composeView: ComposeView
+    ) : RecyclerView.ViewHolder(composeView) {
+
+        private var boundItem by mutableStateOf<AppUpdate?>(null)
+        private var boundState by mutableStateOf<ItemState>(ItemState.Idle)
 
         init {
-            binding.root.setOnClickListener {
-                val pos = bindingAdapterPosition
-                if (pos != RecyclerView.NO_POSITION) onItemClick(getItem(pos))
-            }
-            binding.btnUpdate.setOnClickListener {
-                val pos = bindingAdapterPosition
-                if (pos != RecyclerView.NO_POSITION) onUpdateClick(getItem(pos))
+            composeView.setContent {
+                val item = boundItem ?: return@setContent
+                AppUpdateCard(
+                    item = item,
+                    state = boundState,
+                    onItemClick = { onItemClick(item) },
+                    onUpdateClick = { onUpdateClick(item) }
+                )
             }
         }
 
         fun bind(item: AppUpdate) {
-            binding.tvAppName.text = item.appName
-            binding.tvVersionDiff.text = "${item.installedVersion} → ${item.latestVersion}"
-            val arch = ApkArchitectureHelper.getShortArchitectureName(item.asset.name)
-            binding.tvAppSize.text = "${formatSize(item.sizeBytes)} • $arch"
-
-            // Load the installed app's real launcher icon, fall back to placeholder.
-            try {
-                val icon = binding.root.context.packageManager.getApplicationIcon(item.packageName)
-                binding.ivAppIcon.setImageDrawable(icon)
-            } catch (e: Exception) {
-                binding.ivAppIcon.setImageResource(R.drawable.ic_app_placeholder)
-            }
-
-            when (val state = states[item.packageName] ?: ItemState.Idle) {
-                is ItemState.Idle -> {
-                    binding.progressUpdate.visibility = View.GONE
-                    binding.btnUpdate.visibility = View.VISIBLE
-                    binding.btnUpdate.isEnabled = true
-                    binding.btnUpdate.text = binding.root.context.getString(R.string.update)
-                }
-                is ItemState.Downloading -> {
-                    binding.progressUpdate.visibility = View.GONE
-                    binding.btnUpdate.visibility = View.VISIBLE
-                    binding.btnUpdate.isEnabled = false
-                    binding.btnUpdate.text = "${state.progress}%"
-                }
-                is ItemState.Installing -> {
-                    binding.btnUpdate.visibility = View.GONE
-                    binding.progressUpdate.visibility = View.VISIBLE
-                }
-            }
-        }
-    }
-
-    private fun formatSize(bytes: Long): String {
-        if (bytes <= 0L) return "—"
-        val mb = bytes / (1024.0 * 1024.0)
-        return if (mb >= 1.0) {
-            String.format(Locale.US, "%.1f MB", mb)
-        } else {
-            String.format(Locale.US, "%.0f KB", bytes / 1024.0)
+            boundItem = item
+            boundState = states[item.packageName] ?: ItemState.Idle
         }
     }
 

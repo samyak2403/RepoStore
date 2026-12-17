@@ -1,10 +1,13 @@
 package com.samyak.repostore.ui.adapter
 
-import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.recyclerview.widget.RecyclerView
-import com.samyak.repostore.databinding.ItemLicenseBinding
+import com.samyak.repostore.ui.cards.LicenseCard
 
 data class LibraryInfo(
     val name: String,
@@ -19,28 +22,35 @@ class LicenseAdapter(
     private val onItemClick: (LibraryInfo) -> Unit
 ) : RecyclerView.Adapter<LicenseAdapter.ViewHolder>() {
 
-    inner class ViewHolder(private val binding: ItemLicenseBinding) :
-        RecyclerView.ViewHolder(binding.root) {
+    inner class ViewHolder(composeView: ComposeView) :
+        RecyclerView.ViewHolder(composeView) {
+
+        private var boundLibrary by mutableStateOf<LibraryInfo?>(null)
+
+        init {
+            composeView.setContent {
+                val library = boundLibrary ?: return@setContent
+                LicenseCard(
+                    library = library,
+                    onClick = { onItemClick(library) }
+                )
+            }
+        }
 
         fun bind(library: LibraryInfo) {
-            binding.tvLibraryName.text = library.name
-            binding.tvLicenseType.text = library.license
-            binding.tvLibraryAuthor.text = library.author
-            if (!library.description.isNullOrBlank()) {
-                binding.tvLibraryDescription.text = library.description
-                binding.tvLibraryDescription.visibility = View.VISIBLE
-            } else {
-                binding.tvLibraryDescription.visibility = View.GONE
-            }
-            binding.root.setOnClickListener { onItemClick(library) }
+            boundLibrary = library
         }
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val binding = ItemLicenseBinding.inflate(
-            LayoutInflater.from(parent.context), parent, false
-        )
-        return ViewHolder(binding)
+        val composeView = ComposeView(parent.context).apply {
+            layoutParams = RecyclerView.LayoutParams(
+                RecyclerView.LayoutParams.MATCH_PARENT,
+                RecyclerView.LayoutParams.WRAP_CONTENT
+            )
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        }
+        return ViewHolder(composeView)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {

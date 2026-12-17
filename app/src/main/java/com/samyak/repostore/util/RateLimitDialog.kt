@@ -1,12 +1,11 @@
 package com.samyak.repostore.util
 
 import android.content.Context
-import android.content.Intent
-import androidx.appcompat.app.AlertDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.samyak.repostore.R
 import com.samyak.repostore.data.auth.GitHubAuth
-import com.samyak.repostore.ui.activity.GitHubSignInActivity
+import com.samyak.repostore.ui.cards.showComposeScreenDialog
+import com.samyak.repostore.ui.screens.GitHubSignInRoute
 
 /**
  * Utility for showing rate limit exceeded dialog with sign-in option.
@@ -74,9 +73,9 @@ object RateLimitDialog {
             .setIcon(R.drawable.ic_warning)
             .setPositiveButton(R.string.github_sign_in) { dialog, _ ->
                 dialog.dismiss()
-                // Open GitHub Sign In Activity
-                val intent = GitHubSignInActivity.newIntent(context)
-                context.startActivity(intent)
+                context.showComposeScreenDialog { dismiss ->
+                    GitHubSignInRoute(onBackClick = dismiss)
+                }
             }
             .setNegativeButton(R.string.cancel) { dialog, _ ->
                 dialog.dismiss()

@@ -1,10 +1,14 @@
 package com.samyak.repostore.ui.adapter
 
-import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.recyclerview.widget.RecyclerView
 import com.samyak.repostore.data.model.AppCategory
-import com.samyak.repostore.databinding.ItemCategoryGridBinding
+import com.samyak.repostore.ui.cards.CategoryGridCard
 
 class CategoryGridAdapter(
     private val categories: List<AppCategory>,
@@ -12,12 +16,14 @@ class CategoryGridAdapter(
 ) : RecyclerView.Adapter<CategoryGridAdapter.ViewHolder>() {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val binding = ItemCategoryGridBinding.inflate(
-            LayoutInflater.from(parent.context),
-            parent,
-            false
-        )
-        return ViewHolder(binding)
+        val composeView = ComposeView(parent.context).apply {
+            layoutParams = RecyclerView.LayoutParams(
+                RecyclerView.LayoutParams.MATCH_PARENT,
+                RecyclerView.LayoutParams.WRAP_CONTENT
+            )
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        }
+        return ViewHolder(composeView)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
@@ -27,27 +33,23 @@ class CategoryGridAdapter(
     override fun getItemCount() = categories.size
 
     inner class ViewHolder(
-        private val binding: ItemCategoryGridBinding
-    ) : RecyclerView.ViewHolder(binding.root) {
+        composeView: ComposeView
+    ) : RecyclerView.ViewHolder(composeView) {
+
+        private var boundCategory by mutableStateOf<AppCategory?>(null)
 
         init {
-            binding.root.setOnClickListener {
-                val position = bindingAdapterPosition
-                if (position != RecyclerView.NO_POSITION) {
-                    onCategoryClick(categories[position])
-                }
+            composeView.setContent {
+                val category = boundCategory ?: return@setContent
+                CategoryGridCard(
+                    category = category,
+                    onClick = { onCategoryClick(category) }
+                )
             }
         }
 
         fun bind(category: AppCategory) {
-            binding.tvCategoryName.text = binding.root.context.getString(category.titleRes)
-            binding.ivCategoryIcon.setImageResource(category.iconRes)
-            
-            val context = binding.root.context
-            binding.viewIconBackground.backgroundTintList = 
-                android.content.res.ColorStateList.valueOf(
-                    androidx.core.content.ContextCompat.getColor(context, category.colorRes)
-                )
+            boundCategory = category
         }
     }
 }

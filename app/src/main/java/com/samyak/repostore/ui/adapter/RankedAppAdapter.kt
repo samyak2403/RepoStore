@@ -1,19 +1,17 @@
 package com.samyak.repostore.ui.adapter
 
-import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
-import com.samyak.repostore.R
 import com.samyak.repostore.data.model.AppItem
-import com.samyak.repostore.data.model.AppTag
-import com.samyak.repostore.databinding.ItemAppListRowBinding
-import com.samyak.repostore.util.loadIconWithFallback
-import com.samyak.repostore.util.loadRealAppName
-import java.util.Locale
+import com.samyak.repostore.ui.cards.RankedAppRowCard
 
 class RankedAppAdapter(
     private val onItemClick: (AppItem) -> Unit
@@ -51,12 +49,14 @@ class RankedAppAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AppViewHolder {
-        val binding = ItemAppListRowBinding.inflate(
-            LayoutInflater.from(parent.context),
-            parent,
-            false
-        )
-        return AppViewHolder(binding)
+        val composeView = ComposeView(parent.context).apply {
+            layoutParams = RecyclerView.LayoutParams(
+                RecyclerView.LayoutParams.MATCH_PARENT,
+                RecyclerView.LayoutParams.WRAP_CONTENT
+            )
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        }
+        return AppViewHolder(composeView)
     }
 
     override fun onBindViewHolder(holder: AppViewHolder, position: Int) {
@@ -72,60 +72,30 @@ class RankedAppAdapter(
     }
 
     inner class AppViewHolder(
-        val binding: ItemAppListRowBinding
-    ) : RecyclerView.ViewHolder(binding.root) {
+        composeView: ComposeView
+    ) : RecyclerView.ViewHolder(composeView) {
+
+        internal var boundItem by mutableStateOf<AppItem?>(null)
+        internal var boundRank by mutableIntStateOf(1)
 
         init {
-            binding.root.setOnClickListener {
-                val position = bindingAdapterPosition
-                if (position != RecyclerView.NO_POSITION) {
-                    onItemClick(getItem(position))
-                }
+            composeView.setContent {
+                val item = boundItem ?: return@setContent
+                RankedAppRowCard(
+                    item = item,
+                    rank = boundRank,
+                    onClick = { onItemClick(item) }
+                )
             }
         }
 
         fun updateRank(rank: Int) {
-            binding.tvRank.text = rank.toString()
+            boundRank = rank
         }
 
         fun bind(item: AppItem, rank: Int) {
-            val repo = item.repo
-
-            binding.apply {
-                tvRank.text = rank.toString()
-                tvAppName.loadRealAppName(repo)
-                tvDeveloper.text = repo.owner.login
-
-                // Show actual GitHub stars count
-                tvStars.text = formatNumber(repo.stars)
-                tvSize.text = repo.language ?: "Code"
-
-                // Tag
-                when (item.tag) {
-                    AppTag.NEW -> {
-                        chipTag.visibility = View.VISIBLE
-                        chipTag.text = itemView.context.getString(R.string.tag_new)
-                        chipTag.setChipBackgroundColorResource(R.color.tag_new)
-                    }
-                    AppTag.UPDATED -> {
-                        chipTag.visibility = View.VISIBLE
-                        chipTag.text = itemView.context.getString(R.string.tag_updated)
-                        chipTag.setChipBackgroundColorResource(R.color.tag_updated)
-                    }
-                    else -> chipTag.visibility = View.GONE
-                }
-
-                // Load high-resolution icon with fallbacks
-                ivAppIcon.loadIconWithFallback(item.iconUrls, repo.owner.avatarUrl)
-            }
-        }
-
-        private fun formatNumber(number: Int): String {
-            return when {
-                number >= 1_000_000 -> String.format(Locale.US, "%.1fM", number / 1_000_000.0)
-                number >= 1_000 -> String.format(Locale.US, "%.1fK", number / 1_000.0)
-                else -> number.toString()
-            }
+            boundItem = item
+            boundRank = rank
         }
     }
 
