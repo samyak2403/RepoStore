@@ -86,7 +86,16 @@ class ApkSecurityChecker(
             }
         }
 
-        return@withContext if (!hash.isNullOrBlank()) {
+        val catalogSecurity = asset.apkSecurity
+        if (catalogSecurity?.hasFlaggedDetection == true) {
+            return@withContext SecurityStatus.Flagged(
+                malicious = catalogSecurity.vtDetected ?: 0,
+                suspicious = 0,
+                totalEngines = 0
+            )
+        }
+
+        return@withContext if (!hash.isNullOrBlank() || catalogSecurity?.isVerified == true) {
             SecurityStatus.Verified
         } else {
             SecurityStatus.Unknown

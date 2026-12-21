@@ -27,7 +27,7 @@ interface CachedRepoDao {
     @Query("SELECT * FROM cached_repositories WHERE id = :id LIMIT 1")
     suspend fun getCachedRepoById(id: Long): CachedRepoEntity?
 
-    @Query("SELECT * FROM cached_repositories WHERE fullName = :fullName LIMIT 1")
+    @Query("SELECT * FROM cached_repositories WHERE fullName = :fullName COLLATE NOCASE LIMIT 1")
     suspend fun getCachedRepoByFullName(fullName: String): CachedRepoEntity?
 
     @Query("SELECT * FROM cached_repositories WHERE name LIKE '%' || :query || '%' OR description LIKE '%' || :query || '%' ORDER BY stars DESC")

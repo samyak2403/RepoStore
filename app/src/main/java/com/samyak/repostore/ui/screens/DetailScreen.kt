@@ -506,7 +506,7 @@ fun DetailRoute(
             }
         },
         onSecurityClick = { status ->
-            val message = securityDetailMessage(context, status)
+            val message = securityDetailMessage(context, status, selectedAsset?.apkSecurity)
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         },
         onPrimaryActionClick = { repo, release ->
@@ -1742,8 +1742,12 @@ private fun formatIsoDate(isoDate: String): String {
     }
 }
 
-private fun securityDetailMessage(context: Context, status: SecurityStatus): String {
-    return when (status) {
+private fun securityDetailMessage(
+    context: Context,
+    status: SecurityStatus,
+    apkSecurity: com.samyak.repostore.data.model.ApkSecurityInfo? = null
+): String {
+    val base = when (status) {
         is SecurityStatus.Checking -> context.getString(R.string.security_powered_by)
         is SecurityStatus.Safe ->
             if (status.totalEngines > 0) {
@@ -1751,14 +1755,39 @@ private fun securityDetailMessage(context: Context, status: SecurityStatus): Str
             } else {
                 context.getString(R.string.security_info_scan)
             }
-        is SecurityStatus.Flagged -> context.getString(
-            R.string.security_flagged_detail,
-            status.malicious + status.suspicious,
-            status.totalEngines
-        )
+        is SecurityStatus.Flagged ->
+            if (status.totalEngines > 0) {
+                context.getString(
+                    R.string.security_flagged_detail,
+                    status.malicious + status.suspicious,
+                    status.totalEngines
+                )
+            } else {
+                "${context.getString(R.string.security_flagged)} (${status.malicious + status.suspicious})"
+            }
         is SecurityStatus.Verified -> context.getString(R.string.security_info_integrity)
         is SecurityStatus.Unknown -> context.getString(R.string.security_info_source)
     }
+
+    if (apkSecurity == null) return base
+
+    val extras = mutableListOf<String>()
+    if (apkSecurity.signed == true) {
+        val schemes = apkSecurity.signatureSchemes.takeIf { it.isNotEmpty() }?.joinToString(", ")
+        extras.add(if (schemes != null) "Signed ($schemes)" else "Signed")
+    }
+    if (apkSecurity.trackerCount > 0) {
+        val modules = (apkSecurity.adModules + apkSecurity.analyticsModules + apkSecurity.paymentModules).distinct()
+        val detail = if (modules.isNotEmpty()) " (${modules.joinToString(", ")})" else ""
+        extras.add("Trackers: ${apkSecurity.trackerCount}$detail")
+    } else if (apkSecurity.isVerified) {
+        extras.add("No trackers detected")
+    }
+    apkSecurity.reason?.takeIf { it.isNotBlank() }?.let { reason ->
+        extras.add("Status: ${reason.replace('_', ' ')}")
+    }
+
+    return if (extras.isEmpty()) base else "$base\n${extras.joinToString(" • ")}"
 }
 
 @Composable

@@ -47,6 +47,28 @@ data class GitHubRelease(
     val assets: List<ReleaseAsset>
 )
 
+data class ApkSecurityInfo(
+    val status: String? = null,
+    val verified: Boolean? = null,
+    val signed: Boolean? = null,
+    val signatureSchemes: List<String> = emptyList(),
+    val sha256: String? = null,
+    val adModules: List<String> = emptyList(),
+    val analyticsModules: List<String> = emptyList(),
+    val paymentModules: List<String> = emptyList(),
+    val trackerCount: Int = 0,
+    val vtDetected: Int? = null,
+    val vtPermalink: String? = null,
+    val reason: String? = null,
+    val checkedAt: String? = null
+) {
+    val isVerified: Boolean
+        get() = verified == true || status.equals("verified", ignoreCase = true)
+
+    val hasFlaggedDetection: Boolean
+        get() = (vtDetected ?: 0) > 0
+}
+
 data class ReleaseAsset(
     val id: Long,
     val name: String,
@@ -56,11 +78,14 @@ data class ReleaseAsset(
     @SerializedName("content_type") val contentType: String,
     // GitHub provides the asset checksum as "sha256:<hex>" (available on newer releases).
     // Used to look up the file's security report on VirusTotal without downloading it.
-    val digest: String? = null
+    val digest: String? = null,
+    // Pre-computed security metadata from awesome-repostore catalog (when available).
+    val apkSecurity: ApkSecurityInfo? = null
 ) {
     /** The raw SHA-256 hex hash without the "sha256:" prefix, or null if unavailable. */
     val sha256: String?
         get() = digest?.substringAfter("sha256:", "")?.takeIf { it.isNotBlank() }
+            ?: apkSecurity?.sha256?.takeIf { it.isNotBlank() }
 }
 
 data class ReadmeResponse(

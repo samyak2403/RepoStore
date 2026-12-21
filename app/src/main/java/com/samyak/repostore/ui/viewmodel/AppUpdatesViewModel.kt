@@ -152,7 +152,13 @@ class AppUpdatesViewModel(
                     val pkg = if (mappedPkg != null && appInstaller.isInstalled(mappedPkg)) {
                         mappedPkg
                     } else {
-                        appInstaller.findPackage(cached.name, cached.ownerLogin)
+                        appInstaller.findPackage(
+                            repoName = cached.name,
+                            ownerName = cached.ownerLogin,
+                            expectedVersion = cached.latestReleaseTag,
+                            defaultBranch = cached.defaultBranch,
+                            language = cached.language
+                        )
                     }
                     if (pkg != null && appInstaller.isInstalled(pkg)) {
                         candidates[pkg] = Candidate(cached.ownerLogin, cached.name, pkg)
@@ -235,12 +241,21 @@ class AppUpdatesViewModel(
             .mapNotNull { it.getOrNull() }
             .sortedBy { it.appName.lowercase() }
 
-        if (updates.isEmpty() && checkOutcomes.isNotEmpty() && checkOutcomes.all { it.isFailure }) {
-            val firstError = checkOutcomes.firstNotNullOfOrNull { it.exceptionOrNull() }
-            return@withContext Result.failure(firstError ?: Exception("Failed to check for updates"))
+        if (updates.isEmpty() && checkOutcomes.isNotEmpty()) {
+            val realError = checkOutcomes
+                .mapNotNull { it.exceptionOrNull() }
+                .firstOrNull { !isNoReleaseError(it) }
+            if (realError != null) {
+                return@withContext Result.failure(realError)
+            }
         }
 
         Result.success(updates)
+    }
+
+    private fun isNoReleaseError(error: Throwable): Boolean {
+        return error is NoSuchElementException ||
+            error.message.equals("Not found", ignoreCase = true)
     }
 }
 

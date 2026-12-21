@@ -8,6 +8,7 @@ import com.samyak.repostore.data.db.CachedRepoEntity
 import com.samyak.repostore.data.db.RepoDao
 import com.samyak.repostore.data.model.*
 import com.samyak.repostore.util.GitHubUrlParser
+import com.samyak.repostore.util.VersionComparator
 import com.samyak.gitcore.util.IconResolver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -90,7 +91,7 @@ class GitHubRepository(
         if (items.isEmpty()) return
         val now = System.currentTimeMillis()
         items.forEach { item ->
-            val key = item.repo.fullName
+            val key = item.repo.fullName.lowercase()
             item.latestRelease?.let { release ->
                 releaseCache[key] = now to release
                 apkReposCache[key] = hasInstallableAsset(release)
@@ -146,7 +147,8 @@ class GitHubRepository(
      * Check if repo has APK in latest release
      */
     private suspend fun repoHasApk(owner: String, repoName: String): Boolean {
-        val cacheKey = "$owner/$repoName"
+        val fullName = "$owner/$repoName"
+        val cacheKey = fullName.lowercase()
         
         // Check in-memory cache first
         apkReposCache[cacheKey]?.let { return it }
@@ -160,7 +162,7 @@ class GitHubRepository(
         }
 
         // Check Room database
-        val dbCached = cachedRepoDao?.getCachedRepoByFullName(cacheKey)?.toAppItem()?.latestRelease
+        val dbCached = cachedRepoDao?.getCachedRepoByFullName(fullName)?.toAppItem()?.latestRelease
         if (dbCached != null) {
             val hasApk = hasInstallableAsset(dbCached)
             apkReposCache[cacheKey] = hasApk
@@ -205,7 +207,7 @@ class GitHubRepository(
                 try {
                     val hasApk = repoHasApk(repo.owner.login, repo.name)
                     if (hasApk) {
-                        val release = releaseCache["${repo.owner.login}/${repo.name}"]?.second
+                        val release = releaseCache["${repo.owner.login}/${repo.name}".lowercase()]?.second
                         val tag = determineTag(repo, release)
                         AppItem(repo, release, tag, IconResolver.resolve(repo.owner.login, repo.name, repo.defaultBranch, repo.language))
                     } else {
@@ -579,7 +581,7 @@ class GitHubRepository(
 
         repos.map { repo ->
             async {
-                val cacheKey = "${repo.owner.login}/${repo.name}"
+                val cacheKey = "${repo.owner.login}/${repo.name}".lowercase()
                 val release = releaseCache[cacheKey]?.second ?: if (repo.id in candidateIds) {
                     try {
                         repoHasApk(repo.owner.login, repo.name)
@@ -1037,9 +1039,9 @@ class GitHubRepository(
     }
 
     suspend fun getCachedRelease(owner: String, repoName: String): GitHubRelease? = withContext(Dispatchers.IO) {
-        val cacheKey = "$owner/$repoName"
+        val cacheKey = "$owner/$repoName".lowercase()
         releaseCache[cacheKey]?.second
-            ?: cachedRepoDao?.getCachedRepoByFullName(cacheKey)?.toAppItem()?.latestRelease
+            ?: cachedRepoDao?.getCachedRepoByFullName("$owner/$repoName")?.toAppItem()?.latestRelease
     }
 
     suspend fun getLatestRelease(
@@ -1047,7 +1049,8 @@ class GitHubRepository(
         repoName: String,
         forceRefresh: Boolean = false
     ): Result<GitHubRelease> = withContext(Dispatchers.IO) {
-        val cacheKey = "$owner/$repoName"
+        val fullName = "$owner/$repoName"
+        val cacheKey = fullName.lowercase()
         try {
             // When not forcing refresh, prioritize memory and local Room database
             if (!forceRefresh) {
@@ -1055,7 +1058,7 @@ class GitHubRepository(
                 if (cached != null && (System.currentTimeMillis() - cached.first) < releaseCacheTtlMs) {
                     return@withContext Result.success(cached.second)
                 }
-                val dbCached = cachedRepoDao?.getCachedRepoByFullName(cacheKey)?.toAppItem()?.latestRelease
+                val dbCached = cachedRepoDao?.getCachedRepoByFullName(fullName)?.toAppItem()?.latestRelease
                 if (dbCached != null) {
                     releaseCache[cacheKey] = System.currentTimeMillis() to dbCached
                     return@withContext Result.success(dbCached)
@@ -1075,7 +1078,7 @@ class GitHubRepository(
             }
 
             val cacheControl = if (forceRefresh) "no-cache" else null
-            val release = try {
+            val rawRelease = try {
                 api.getLatestRelease(owner, repoName, cacheControl = cacheControl)
             } catch (e: HttpException) {
                 if (e.code() == 404) {
@@ -1087,11 +1090,13 @@ class GitHubRepository(
                 }
             }
 
+            val release = attachCatalogSecurity(cacheKey, rawRelease)
+
             releaseCache[cacheKey] = System.currentTimeMillis() to release
             noReleaseRepos.remove(cacheKey)
 
             // Update cachedRepoDao if present so Room stays synchronized
-            cachedRepoDao?.getCachedRepoByFullName(cacheKey)?.let { existing ->
+            cachedRepoDao?.getCachedRepoByFullName(fullName)?.let { existing ->
                 val apkAssets = release.assets.filter { it.name.lowercase().endsWith(".apk") }
                 val updated = existing.copy(
                     latestReleaseTag = release.tagName,
@@ -1106,15 +1111,25 @@ class GitHubRepository(
             Result.success(release)
         } catch (e: Exception) {
             // If network request failed (e.g. 403 rate limit, offline, timeout),
-            // gracefully fall back to cached release from memory or Room so we never wipe a valid release
+            // gracefully fall back to cached release from memory, Room, or awesome-repostore catalog
+            // picking whichever known release has the newest version tag.
             val memCached = releaseCache[cacheKey]?.second
-            if (memCached != null) {
-                return@withContext Result.success(memCached)
+            val dbCached = cachedRepoDao?.getCachedRepoByFullName(fullName)?.toAppItem()?.latestRelease
+            val catalogRelease = if (shouldUseCatalog) {
+                runCatching { awesomeCatalog?.findOrFetchByFullName(cacheKey)?.latestRelease }.getOrNull()
+            } else {
+                null
             }
-            val dbCached = cachedRepoDao?.getCachedRepoByFullName(cacheKey)?.toAppItem()?.latestRelease
-            if (dbCached != null) {
-                releaseCache[cacheKey] = System.currentTimeMillis() to dbCached
-                return@withContext Result.success(dbCached)
+
+            var bestFallback = memCached
+            for (candidate in listOfNotNull(dbCached, catalogRelease)) {
+                if (bestFallback == null || VersionComparator.isNewerVersion(bestFallback.tagName, candidate.tagName)) {
+                    bestFallback = candidate
+                }
+            }
+            if (bestFallback != null) {
+                releaseCache[cacheKey] = System.currentTimeMillis() to bestFallback
+                return@withContext Result.success(bestFallback)
             }
 
             if (e is HttpException) {
@@ -1126,6 +1141,24 @@ class GitHubRepository(
                 Result.failure(e)
             }
         }
+    }
+
+    private fun attachCatalogSecurity(cacheKey: String, release: GitHubRelease): GitHubRelease {
+        val catalogRelease = awesomeCatalog?.findCachedByFullName(cacheKey)?.latestRelease ?: return release
+        if (!catalogRelease.tagName.equals(release.tagName, ignoreCase = true)) return release
+        val catalogAsset = catalogRelease.assets.firstOrNull { it.apkSecurity != null } ?: return release
+        val catalogSecurity = catalogAsset.apkSecurity ?: return release
+
+        val updatedAssets = release.assets.map { asset ->
+            val matches = asset.name.equals(catalogAsset.name, ignoreCase = true) || release.assets.size == 1
+            if (matches && asset.apkSecurity == null) {
+                val digest = asset.digest ?: catalogAsset.digest
+                asset.copy(digest = digest, apkSecurity = catalogSecurity)
+            } else {
+                asset
+            }
+        }
+        return release.copy(assets = updatedAssets)
     }
 
     suspend fun getReadme(owner: String, repoName: String): Result<String> = withContext(Dispatchers.IO) {

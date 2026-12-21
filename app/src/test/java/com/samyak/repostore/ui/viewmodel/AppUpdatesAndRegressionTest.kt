@@ -7,6 +7,7 @@ import com.samyak.repostore.data.db.AppDatabase
 import com.samyak.repostore.data.db.CachedRepoDao
 import com.samyak.repostore.data.db.FavoriteAppDao
 import com.samyak.repostore.data.db.InstalledAppMappingDao
+import com.samyak.repostore.data.db.CachedRepoEntity
 import com.samyak.repostore.data.model.AppCategory
 import com.samyak.repostore.data.model.AppItem
 import com.samyak.repostore.data.model.GitHubRepo
@@ -154,5 +155,155 @@ class AppUpdatesAndRegressionTest {
         } finally {
             db.close()
         }
+    }
+
+    @Test
+    fun `CachedRepoDao getCachedRepoByFullName matches case-insensitively`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = db.cachedRepoDao()
+            val entity = CachedRepoEntity(
+                id = 100L,
+                name = "RepoStore",
+                fullName = "samyak2403/RepoStore",
+                description = "GitHub app store",
+                htmlUrl = "https://github.com/samyak2403/RepoStore",
+                stars = 500,
+                forks = 20,
+                language = "Kotlin",
+                updatedAt = "2026-12-17T00:00:00Z",
+                createdAt = "2026-01-01T00:00:00Z",
+                archived = false,
+                defaultBranch = "main",
+                ownerLogin = "samyak2403",
+                ownerAvatarUrl = "",
+                ownerHtmlUrl = "https://github.com/samyak2403",
+                topics = null,
+                latestReleaseTag = "v1.0.24",
+                latestReleaseName = "v1.0.24",
+                latestReleaseBody = null,
+                latestReleasePublishedAt = "2026-12-17T17:58:30Z",
+                apkAssetSummaryJson = null,
+                iconUrlsJson = null,
+                categoryTag = "FEATURED"
+            )
+            dao.upsertRepo(entity)
+
+            assertEquals("samyak2403/RepoStore", dao.getCachedRepoByFullName("SAMYAK2403/repostore")?.fullName)
+            assertEquals("samyak2403/RepoStore", dao.getCachedRepoByFullName("samyak2403/repostore")?.fullName)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `AppUpdatesViewModel emits Error when one app is up to date and another hits rate limit`() = runBlocking {
+        val repository = mockk<GitHubRepository>()
+        val mappingDao = mockk<InstalledAppMappingDao>(relaxed = true)
+        val favoriteDao = mockk<FavoriteAppDao>(relaxed = true)
+        val cachedDao = mockk<CachedRepoDao>(relaxed = true)
+        val installer = mockk<AppInstaller>(relaxed = true)
+
+        val upToDateApp = InstalledAppMapping("FossifyOrg", "Calendar", "org.fossify.calendar")
+        val rateLimitedApp = InstalledAppMapping("samyak2403", "RepoStore", "com.samyak.repostore")
+        every { mappingDao.getAllMappingsFlow() } returns flowOf(listOf(upToDateApp, rateLimitedApp))
+        coEvery { favoriteDao.getAllFavoritesSync() } returns emptyList()
+        coEvery { cachedDao.getAllCachedRepos() } returns emptyList()
+
+        every { installer.isInstalled("org.fossify.calendar") } returns true
+        every { installer.getInstalledVersion("org.fossify.calendar") } returns "1.12.2"
+        every { installer.isInstalled("com.samyak.repostore") } returns true
+        every { installer.getInstalledVersion("com.samyak.repostore") } returns "1.0.22"
+
+        coEvery {
+            repository.getLatestRelease("FossifyOrg", "Calendar", forceRefresh = true)
+        } returns Result.success(
+            com.samyak.repostore.data.model.GitHubRelease(
+                id = 1L,
+                tagName = "1.12.2",
+                name = "1.12.2",
+                body = null,
+                htmlUrl = "",
+                publishedAt = "2026-11-07T00:00:00Z",
+                prerelease = false,
+                draft = false,
+                assets = emptyList()
+            )
+        )
+        coEvery {
+            repository.getLatestRelease("samyak2403", "RepoStore", forceRefresh = true)
+        } returns Result.failure(
+            Exception("API rate limit reached. Add a GitHub token to increase limit (60 → 5000 requests/hour).")
+        )
+
+        val viewModel = AppUpdatesViewModel(
+            repository = repository,
+            installedAppMappingDao = mappingDao,
+            favoriteAppDao = favoriteDao,
+            cachedRepoDao = cachedDao,
+            appInstaller = installer,
+            autoRefresh = true
+        )
+
+        val state = withTimeout(5_000L) {
+            viewModel.uiState.first { it !is AppUpdatesUiState.Loading }
+        }
+        assertTrue("Expected Error state instead of false Empty, got $state", state is AppUpdatesUiState.Error)
+    }
+
+    @Test
+    fun `AppUpdatesViewModel emits Empty when one app is up to date and another has 404 no release`() = runBlocking {
+        val repository = mockk<GitHubRepository>()
+        val mappingDao = mockk<InstalledAppMappingDao>(relaxed = true)
+        val favoriteDao = mockk<FavoriteAppDao>(relaxed = true)
+        val cachedDao = mockk<CachedRepoDao>(relaxed = true)
+        val installer = mockk<AppInstaller>(relaxed = true)
+
+        val upToDateApp = InstalledAppMapping("FossifyOrg", "Calendar", "org.fossify.calendar")
+        val noReleaseApp = InstalledAppMapping("dev", "NoRelease", "com.dev.norelease")
+        every { mappingDao.getAllMappingsFlow() } returns flowOf(listOf(upToDateApp, noReleaseApp))
+        coEvery { favoriteDao.getAllFavoritesSync() } returns emptyList()
+        coEvery { cachedDao.getAllCachedRepos() } returns emptyList()
+
+        every { installer.isInstalled("org.fossify.calendar") } returns true
+        every { installer.getInstalledVersion("org.fossify.calendar") } returns "1.12.2"
+        every { installer.isInstalled("com.dev.norelease") } returns true
+        every { installer.getInstalledVersion("com.dev.norelease") } returns "1.0.0"
+
+        coEvery {
+            repository.getLatestRelease("FossifyOrg", "Calendar", forceRefresh = true)
+        } returns Result.success(
+            com.samyak.repostore.data.model.GitHubRelease(
+                id = 1L,
+                tagName = "1.12.2",
+                name = "1.12.2",
+                body = null,
+                htmlUrl = "",
+                publishedAt = "2026-11-07T00:00:00Z",
+                prerelease = false,
+                draft = false,
+                assets = emptyList()
+            )
+        )
+        coEvery {
+            repository.getLatestRelease("dev", "NoRelease", forceRefresh = true)
+        } returns Result.failure(Exception("Not found"))
+
+        val viewModel = AppUpdatesViewModel(
+            repository = repository,
+            installedAppMappingDao = mappingDao,
+            favoriteAppDao = favoriteDao,
+            cachedRepoDao = cachedDao,
+            appInstaller = installer,
+            autoRefresh = true
+        )
+
+        val state = withTimeout(5_000L) {
+            viewModel.uiState.first { it !is AppUpdatesUiState.Loading }
+        }
+        assertTrue("Expected Empty state for 404-only failure, got $state", state is AppUpdatesUiState.Empty)
     }
 }

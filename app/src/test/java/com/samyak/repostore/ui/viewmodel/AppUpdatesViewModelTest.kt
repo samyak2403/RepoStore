@@ -1,6 +1,7 @@
 package com.samyak.repostore.ui.viewmodel
 
 import com.samyak.repostore.data.db.CachedRepoDao
+import com.samyak.repostore.data.db.CachedRepoEntity
 import com.samyak.repostore.data.db.FavoriteAppDao
 import com.samyak.repostore.data.db.InstalledAppMappingDao
 import com.samyak.repostore.data.model.FavoriteApp
@@ -143,6 +144,62 @@ class AppUpdatesViewModelTest {
         assertEquals("Termux", updates[0].appName)
         assertEquals("0.117.0", updates[0].installedVersion)
         assertEquals("termux-v0.118.0", updates[0].latestVersion)
+    }
+
+    @Test
+    fun loadUpdates_passesCachedRepoMetadataToFindPackage() = runBlocking {
+        val cached = CachedRepoEntity(
+            id = 77L,
+            name = "RepoStore",
+            fullName = "samyak2403/RepoStore",
+            description = "GitHub app store",
+            htmlUrl = "https://github.com/samyak2403/RepoStore",
+            stars = 500,
+            forks = 20,
+            language = "Kotlin",
+            updatedAt = "2026-12-17T00:00:00Z",
+            createdAt = "2026-01-01T00:00:00Z",
+            archived = false,
+            defaultBranch = "master",
+            ownerLogin = "samyak2403",
+            ownerAvatarUrl = "",
+            ownerHtmlUrl = "https://github.com/samyak2403",
+            topics = null,
+            latestReleaseTag = "v1.0.24",
+            latestReleaseName = "v1.0.24",
+            latestReleaseBody = null,
+            latestReleasePublishedAt = "2026-12-17T17:58:30Z",
+            apkAssetSummaryJson = null,
+            iconUrlsJson = null,
+            categoryTag = "FEATURED"
+        )
+        coEvery { cachedRepoDao.getAllCachedRepos() } returns listOf(cached)
+        coEvery { installedAppMappingDao.getPackageName("samyak2403", "RepoStore") } returns null
+        every {
+            appInstaller.findPackage(
+                repoName = "RepoStore",
+                ownerName = "samyak2403",
+                expectedVersion = "v1.0.24",
+                defaultBranch = "master",
+                language = "Kotlin"
+            )
+        } returns "com.samyak.repostore"
+        every { appInstaller.isInstalled("com.samyak.repostore") } returns true
+        every { appInstaller.getInstalledVersion("com.samyak.repostore") } returns "1.0.22"
+        every { appInstaller.getAppLabel("com.samyak.repostore") } returns "RepoStore"
+
+        val release = createRelease(tagName = "v1.0.24", apkName = "app-release.apk")
+        coEvery { repository.getLatestRelease("samyak2403", "RepoStore", forceRefresh = true) } returns Result.success(release)
+
+        val viewModel = AppUpdatesViewModel(
+            repository, installedAppMappingDao, favoriteAppDao, cachedRepoDao, appInstaller, autoRefresh = false
+        )
+
+        val updates = viewModel.loadUpdates()
+        assertEquals(1, updates.size)
+        assertEquals("RepoStore", updates[0].appName)
+        assertEquals("1.0.22", updates[0].installedVersion)
+        assertEquals("v1.0.24", updates[0].latestVersion)
     }
 
     private fun createRelease(tagName: String, apkName: String): GitHubRelease {

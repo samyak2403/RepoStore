@@ -3,6 +3,7 @@ package com.samyak.repostore.data.repository
 import com.google.gson.Gson
 import com.samyak.gitcore.util.IconResolver
 import com.samyak.repostore.data.model.AppCategory
+import com.samyak.repostore.data.model.ApkSecurityInfo
 import com.samyak.repostore.data.model.AppItem
 import com.samyak.repostore.data.model.AppTag
 import com.samyak.repostore.data.model.GitHubRelease
@@ -224,6 +225,7 @@ private data class CatalogRepo(
     val downloadCount: Int = 0,
     val archived: Boolean = false,
     val androidApk: CatalogApk? = null,
+    val apkSecurity: CatalogApkSecurity? = null,
     val latestReleaseDate: String? = null,
     val iconUrl: String? = null
 ) {
@@ -265,6 +267,10 @@ private data class CatalogRepo(
             } else {
                 val tag = apk.tag?.takeIf { it.isNotBlank() } ?: "latest"
                 val published = apk.publishedAt ?: latestReleaseDate ?: safeUpdatedAt
+                val securityInfo = apkSecurity?.toApkSecurityInfo()
+                val formattedDigest = securityInfo?.sha256
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { if (it.startsWith("sha256:", ignoreCase = true)) it else "sha256:$it" }
                 GitHubRelease(
                     id = id,
                     tagName = tag,
@@ -281,7 +287,9 @@ private data class CatalogRepo(
                             size = apk.size,
                             downloadCount = downloadCount.coerceAtLeast(0),
                             downloadUrl = apk.apkUrl,
-                            contentType = "application/vnd.android.package-archive"
+                            contentType = "application/vnd.android.package-archive",
+                            digest = formattedDigest,
+                            apkSecurity = securityInfo
                         )
                     )
                 )
@@ -312,6 +320,38 @@ private data class CatalogApk(
     val size: Long = 0L,
     val publishedAt: String? = null
 )
+
+private data class CatalogApkSecurity(
+    val status: String? = null,
+    val verified: Boolean? = null,
+    val signed: Boolean? = null,
+    val signatureSchemes: List<String>? = null,
+    val sha256: String? = null,
+    val adModules: List<String>? = null,
+    val analyticsModules: List<String>? = null,
+    val paymentModules: List<String>? = null,
+    val trackerCount: Int = 0,
+    val vtDetected: Int? = null,
+    val vtPermalink: String? = null,
+    val reason: String? = null,
+    val checkedAt: String? = null
+) {
+    fun toApkSecurityInfo(): ApkSecurityInfo = ApkSecurityInfo(
+        status = status,
+        verified = verified,
+        signed = signed,
+        signatureSchemes = signatureSchemes.orEmpty(),
+        sha256 = sha256,
+        adModules = adModules.orEmpty(),
+        analyticsModules = analyticsModules.orEmpty(),
+        paymentModules = paymentModules.orEmpty(),
+        trackerCount = trackerCount.coerceAtLeast(0),
+        vtDetected = vtDetected,
+        vtPermalink = vtPermalink,
+        reason = reason,
+        checkedAt = checkedAt
+    )
+}
 
 private fun determineCatalogTag(repo: GitHubRepo, release: GitHubRelease?): AppTag? {
     if (repo.archived) return AppTag.ARCHIVED

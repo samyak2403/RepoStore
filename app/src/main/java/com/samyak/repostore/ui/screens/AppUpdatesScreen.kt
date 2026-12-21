@@ -111,8 +111,15 @@ fun AppUpdatesRoute(
     }
 
     val uiState by viewModel.uiState.collectAsState()
-    val visibleUpdates = remember { mutableStateListOf<AppUpdate>() }
+    val completedPackages = remember { mutableStateListOf<String>() }
     val itemStates = remember { mutableStateMapOf<String, AppUpdateAdapter.ItemState>() }
+
+    val visibleUpdates = remember(uiState, completedPackages.size) {
+        (uiState as? AppUpdatesUiState.Success)
+            ?.updates
+            ?.filterNot { it.packageName in completedPackages }
+            .orEmpty()
+    }
 
     // Sequential download queue — AppInstaller handles one download at a time.
     val queueState = remember { UpdateQueueState() }
@@ -131,7 +138,9 @@ fun AppUpdatesRoute(
         queueState.queuedPackages.remove(appUpdate.packageName)
         queueState.isProcessing = false
         if (success) {
-            visibleUpdates.removeAll { it.packageName == appUpdate.packageName }
+            if (appUpdate.packageName !in completedPackages) {
+                completedPackages.add(appUpdate.packageName)
+            }
             itemStates.remove(appUpdate.packageName)
         } else {
             itemStates[appUpdate.packageName] = AppUpdateAdapter.ItemState.Idle
@@ -210,15 +219,14 @@ fun AppUpdatesRoute(
 
     LaunchedEffect(uiState) {
         when (val state = uiState) {
-            is AppUpdatesUiState.Success -> {
-                visibleUpdates.clear()
-                visibleUpdates.addAll(state.updates)
+            is AppUpdatesUiState.Loading -> {
+                completedPackages.clear()
             }
             is AppUpdatesUiState.Error -> {
                 RateLimitDialog.showIfNeeded(context, state.message)
                 Toast.makeText(context, state.message, Toast.LENGTH_SHORT).show()
             }
-            is AppUpdatesUiState.Loading,
+            is AppUpdatesUiState.Success,
             is AppUpdatesUiState.Empty -> Unit
         }
     }

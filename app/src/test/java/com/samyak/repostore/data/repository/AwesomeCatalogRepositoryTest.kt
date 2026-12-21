@@ -295,4 +295,161 @@ class AwesomeCatalogRepositoryTest {
         assertEquals("OtherApp", searchResult.items.single().repo.name)
         coVerify(atLeast = 1) { gitHubApi.searchRepositories(any(), any(), any(), any(), any()) }
     }
+
+    @Test
+    fun `getLatestRelease forceRefresh falls back to awesome-repostore catalog on 403 rate limit`() = runBlocking {
+        server.enqueue(
+            MockResponse().setBody(
+                """
+                {
+                  "category": "all",
+                  "totalCount": 1,
+                  "repositories": [
+                    {
+                      "id": 77,
+                      "name": "RepoStore",
+                      "fullName": "samyak2403/RepoStore",
+                      "owner": { "login": "samyak2403", "avatarUrl": "" },
+                      "description": "GitHub app store",
+                      "defaultBranch": "main",
+                      "htmlUrl": "https://github.com/samyak2403/RepoStore",
+                      "stargazersCount": 500,
+                      "forksCount": 20,
+                      "language": "Kotlin",
+                      "topics": ["android"],
+                      "updatedAt": "2026-12-17T17:58:30Z",
+                      "createdAt": "2026-01-01T00:00:00Z",
+                      "archived": false,
+                      "androidApk": {
+                        "tag": "v1.0.24",
+                        "fileName": "app-release.apk",
+                        "apkUrl": "https://github.com/samyak2403/RepoStore/releases/download/v1.0.24/app-release.apk",
+                        "size": 14756669,
+                        "publishedAt": "2026-12-17T17:58:30Z"
+                      }
+                    }
+                  ]
+                }
+                """.trimIndent()
+            )
+        )
+
+        coEvery { gitHubApi.getLatestRelease("samyak2403", "repostore", any()) } throws retrofit2.HttpException(
+            retrofit2.Response.error<Any>(403, okhttp3.ResponseBody.create(null, "rate limit"))
+        )
+
+        val catalog = AwesomeCatalogDataSource(baseUrl = server.url("/catalog/").toString())
+        val repo = GitHubRepository(
+            repoDao = repoDao,
+            apiProvider = { gitHubApi },
+            awesomeCatalog = catalog,
+            isSignedInProvider = { false }
+        )
+
+        val release = repo.getLatestRelease("samyak2403", "repostore", forceRefresh = true).getOrThrow()
+        assertEquals("v1.0.24", release.tagName)
+        assertEquals("app-release.apk", release.assets.single().name)
+    }
+
+    @Test
+    fun `awesome-repostore apkSecurity parses signature schemes, sha256, trackers, and drives SecurityChecker`() = runBlocking {
+        server.enqueue(
+            MockResponse().setBody(
+                """
+                {
+                  "category": "trending",
+                  "platform": "android",
+                  "lastUpdated": "2026-03-08T02:00:00Z",
+                  "totalCount": 2,
+                  "repositories": [
+                    {
+                      "id": 101,
+                      "name": "example-app",
+                      "fullName": "owner/example-app",
+                      "owner": { "login": "owner", "avatarUrl": "" },
+                      "hasInstallersAndroid": true,
+                      "iconUrl": "https://raw.githubusercontent.com/owner/example-app/main/fastlane/metadata/android/en-US/images/icon.png",
+                      "androidApk": {
+                        "tag": "v2.0.0",
+                        "fileName": "app-universal.apk",
+                        "apkUrl": "https://github.com/owner/example-app/releases/download/v2.0.0/app-universal.apk",
+                        "size": 12451840,
+                        "publishedAt": "2026-03-06T12:00:00Z"
+                      },
+                      "apkSecurity": {
+                        "status": "verified",
+                        "verified": true,
+                        "signed": true,
+                        "signatureSchemes": ["v2+"],
+                        "sha256": "abc123def456",
+                        "adModules": [],
+                        "analyticsModules": ["Sentry"],
+                        "paymentModules": [],
+                        "trackerCount": 1,
+                        "vtDetected": null,
+                        "vtPermalink": null,
+                        "reason": null,
+                        "checkedAt": "2026-03-08T02:00:00Z"
+                      }
+                    },
+                    {
+                      "id": 102,
+                      "name": "flagged-app",
+                      "fullName": "owner/flagged-app",
+                      "owner": { "login": "owner", "avatarUrl": "" },
+                      "androidApk": {
+                        "tag": "v1.0.0",
+                        "fileName": "flagged.apk",
+                        "apkUrl": "https://github.com/owner/flagged-app/releases/download/v1.0.0/flagged.apk",
+                        "size": 5000000,
+                        "publishedAt": "2026-03-06T12:00:00Z"
+                      },
+                      "apkSecurity": {
+                        "status": "flagged",
+                        "verified": false,
+                        "signed": true,
+                        "signatureSchemes": ["v2+"],
+                        "sha256": null,
+                        "trackerCount": 0,
+                        "vtDetected": 3,
+                        "vtPermalink": "https://www.virustotal.com/gui/file/xyz",
+                        "reason": "vt_detected",
+                        "checkedAt": "2026-03-08T02:00:00Z"
+                      }
+                    }
+                  ]
+                }
+                """.trimIndent()
+            )
+        )
+
+        val catalog = AwesomeCatalogDataSource(baseUrl = server.url("/catalog/").toString())
+        val items = catalog.fetchTrending()
+        assertEquals(2, items.size)
+
+        val verifiedAsset = items[0].latestRelease!!.assets.single()
+        assertEquals("abc123def456", verifiedAsset.sha256)
+        assertEquals("sha256:abc123def456", verifiedAsset.digest)
+        val sec = verifiedAsset.apkSecurity!!
+        assertEquals("verified", sec.status)
+        assertTrue(sec.isVerified)
+        assertEquals(true, sec.signed)
+        assertEquals(listOf("v2+"), sec.signatureSchemes)
+        assertEquals(1, sec.trackerCount)
+        assertEquals(listOf("Sentry"), sec.analyticsModules)
+
+        val checker = com.samyak.repostore.util.ApkSecurityChecker(
+            isConfiguredProvider = { false },
+            ensureKeysLoaded = {}
+        )
+        assertEquals(
+            com.samyak.repostore.util.SecurityStatus.Verified,
+            checker.check(verifiedAsset)
+        )
+
+        val flaggedAsset = items[1].latestRelease!!.assets.single()
+        val flaggedStatus = checker.check(flaggedAsset)
+        assertTrue(flaggedStatus is com.samyak.repostore.util.SecurityStatus.Flagged)
+        assertEquals(3, (flaggedStatus as com.samyak.repostore.util.SecurityStatus.Flagged).malicious)
+    }
 }
