@@ -71,6 +71,25 @@ RepoStore is a native Android app that turns GitHub releases into a clean, Play 
 
 ---
 
+## 🔐 APK Signing Certificate
+
+Official releases published on **GitHub Releases**, **F-Droid**, and **IzzyOnDroid** are signed with the following certificate:
+
+| Property | Value |
+|---|---|
+| **SHA-256** | `dbddc76bf7056f3cfde555c3859c3bbfc31a6f38da89764be9a7633c7e64ce25` |
+| **SHA-1** | `0b65515dedd6df55f76241af87657cd68e95ea56` |
+| **MD5** | `26b6bcda21608bff809dfd7ea2bf3678` |
+| **Subject (DN)** | `C=91, ST=Maharasthra, L=Kolhapur, OU=samyak2403, CN=Samyak Kamble` |
+
+You can verify a downloaded APK locally using Android Build Tools:
+
+```bash
+apksigner verify --print-certs app-release.apk
+```
+
+---
+
 ## 🚀 Features
 
 - **Smart Discovery**
