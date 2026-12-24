@@ -805,20 +805,30 @@ class AppInstaller internal constructor(
         }
     }
 
+    private data class InstalledAppEntry(
+        val packageName: String,
+        val label: String,
+        val versionName: String?
+    )
+
+    @Volatile
+    private var installedAppsCache: Pair<Long, List<InstalledAppEntry>>? = null
+
     /**
      * Find installed package by repo/owner name.
      * 
      * Priority:
      * 1. Database Mapping (100% accurate — from previous install)
-     * 2. GitHub Source Code Lookup (100% accurate — fetches real applicationId)
-     * 3. Token-Based Similarity Scan (Fuzzy Matcher — last resort)
+     * 2. GitHub Source Code Lookup (100% accurate — fetches real applicationId, skipped when [allowNetworkLookup] is false)
+     * 3. Token-Based Similarity Scan (Fuzzy Matcher — fast local fallback)
      */
     fun findPackage(
         repoName: String,
         ownerName: String,
         expectedVersion: String? = null,
         defaultBranch: String? = null,
-        language: String? = null
+        language: String? = null,
+        allowNetworkLookup: Boolean = true
     ): String? {
         Log.d(TAG, "findPackage: Looking for repo='$repoName', owner='$ownerName', expectedVersion='$expectedVersion'")
 
@@ -835,35 +845,37 @@ class AppInstaller internal constructor(
         }
 
         // 2. GitHub Source Code Lookup — fetch real applicationId from build.gradle/AndroidManifest.xml
-        // This provides 100% accurate detection without requiring prior installation
-        try {
-            val sourcePackageId = kotlinx.coroutines.runBlocking {
-                PackageIdFetcher.fetchPackageId(ownerName, repoName, defaultBranch, language)
-            }
-            if (sourcePackageId != null) {
-                Log.d(TAG, "findPackage: SOURCE CODE MATCH — Resolved applicationId '$sourcePackageId'")
-                // Cache in DB for instant future lookups
-                try {
-                    val dao = mappingDaoProvider()
-                    downloadScope.launch {
-                        dao?.saveMapping(InstalledAppMapping(
-                            ownerName = ownerName,
-                            repoName = repoName,
-                            packageName = sourcePackageId
-                        ))
+        // Skipped during batch update scans so hundreds of cached repos never block the UI.
+        if (allowNetworkLookup) {
+            try {
+                val sourcePackageId = kotlinx.coroutines.runBlocking {
+                    PackageIdFetcher.fetchPackageId(ownerName, repoName, defaultBranch, language)
+                }
+                if (sourcePackageId != null) {
+                    Log.d(TAG, "findPackage: SOURCE CODE MATCH — Resolved applicationId '$sourcePackageId'")
+                    // Cache in DB for instant future lookups
+                    try {
+                        val dao = mappingDaoProvider()
+                        downloadScope.launch {
+                            dao?.saveMapping(InstalledAppMapping(
+                                ownerName = ownerName,
+                                repoName = repoName,
+                                packageName = sourcePackageId
+                            ))
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "findPackage: Failed to cache source code mapping", e)
                     }
-                } catch (e: Exception) {
-                    Log.e(TAG, "findPackage: Failed to cache source code mapping", e)
+                    if (isInstalled(sourcePackageId)) {
+                        return sourcePackageId
+                    }
+                    // Package found in source but not installed — return null (not installed)
+                    Log.d(TAG, "findPackage: Package '$sourcePackageId' found in source but NOT installed")
+                    return null
                 }
-                if (isInstalled(sourcePackageId)) {
-                    return sourcePackageId
-                }
-                // Package found in source but not installed — return null (not installed)
-                Log.d(TAG, "findPackage: Package '$sourcePackageId' found in source but NOT installed")
-                return null
+            } catch (e: Exception) {
+                Log.e(TAG, "findPackage: GitHub source lookup failed", e)
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "findPackage: GitHub source lookup failed", e)
         }
 
         // 3. Fallback: Token-Based Similarity Scan
@@ -901,11 +913,11 @@ class AppInstaller internal constructor(
         }
     }
 
-    /**
-     * Finds the best matching package using token similarity.
-     * Returns package name if a strong match is found, null otherwise.
-     */
-    private fun findBestMatchingPackage(repoName: String, ownerName: String, expectedVersion: String? = null): String? {
+    private fun loadInstalledAppsSnapshot(): List<InstalledAppEntry> {
+        val now = System.currentTimeMillis()
+        installedAppsCache?.let { (cachedAt, entries) ->
+            if ((now - cachedAt) < 5_000L) return entries
+        }
         val pm = context.packageManager
         val apps = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0))
@@ -913,6 +925,22 @@ class AppInstaller internal constructor(
             @Suppress("DEPRECATION")
             pm.getInstalledApplications(0)
         }
+        val entries = apps.map { app ->
+            val pkg = app.packageName
+            val label = try { pm.getApplicationLabel(app).toString() } catch (_: Exception) { "" }
+            val version = getInstalledVersion(pkg)
+            InstalledAppEntry(pkg, label, version)
+        }
+        installedAppsCache = now to entries
+        return entries
+    }
+
+    /**
+     * Finds the best matching package using token similarity.
+     * Returns package name if a strong match is found, null otherwise.
+     */
+    private fun findBestMatchingPackage(repoName: String, ownerName: String, expectedVersion: String? = null): String? {
+        val apps = loadInstalledAppsSnapshot()
 
         val requiredRepoTokens = tokenize(repoName)
         val ownerTokens = tokenize(ownerName)
@@ -921,24 +949,20 @@ class AppInstaller internal constructor(
         var bestScore = 0.0
 
         for (app in apps) {
-            val pkg = app.packageName
-            val label = try { pm.getApplicationLabel(app).toString() } catch (e: Exception) { "" }
-            val installedVersion = getInstalledVersion(pkg)
-            
             val score = calculateScore(
-                packageName = pkg,
-                label = label,
+                packageName = app.packageName,
+                label = app.label,
                 repoTokens = requiredRepoTokens,
                 ownerTokens = ownerTokens,
                 rawRepoName = repoName,
                 rawOwnerName = ownerName,
                 expectedVersion = expectedVersion,
-                installedVersion = installedVersion
+                installedVersion = app.versionName
             )
             
             if (score > bestScore) {
                 bestScore = score
-                bestMatch = pkg
+                bestMatch = app.packageName
             }
         }
 

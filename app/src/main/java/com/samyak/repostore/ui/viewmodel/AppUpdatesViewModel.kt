@@ -14,6 +14,7 @@ import com.samyak.repostore.util.ApkArchitectureHelper
 import com.samyak.repostore.util.ApkSelectionResult
 import com.samyak.repostore.util.VersionComparator
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +25,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.TimeoutException
 
 /**
  * A single app that has an update available.
@@ -59,6 +62,8 @@ class AppUpdatesViewModel(
     private val _uiState = MutableStateFlow<AppUpdatesUiState>(AppUpdatesUiState.Loading)
     val uiState: StateFlow<AppUpdatesUiState> = _uiState.asStateFlow()
 
+    private var refreshJob: Job? = null
+
     init {
         if (autoRefresh) {
             refresh()
@@ -66,7 +71,8 @@ class AppUpdatesViewModel(
     }
 
     fun refresh() {
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             _uiState.value = AppUpdatesUiState.Loading
             try {
                 loadUpdatesResult().fold(
@@ -81,6 +87,8 @@ class AppUpdatesViewModel(
                         _uiState.value = AppUpdatesUiState.Error(error.message ?: "Unknown error")
                     }
                 )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.value = AppUpdatesUiState.Error(e.message ?: "Unknown error")
             }
@@ -125,7 +133,11 @@ class AppUpdatesViewModel(
                     val pkg = if (mappedPkg != null && appInstaller.isInstalled(mappedPkg)) {
                         mappedPkg
                     } else {
-                        appInstaller.findPackage(fav.name, fav.ownerLogin)
+                        appInstaller.findPackage(
+                            repoName = fav.name,
+                            ownerName = fav.ownerLogin,
+                            allowNetworkLookup = false
+                        )
                     }
                     if (pkg != null && appInstaller.isInstalled(pkg)) {
                         candidates[pkg] = Candidate(fav.ownerLogin, fav.name, pkg)
@@ -157,7 +169,8 @@ class AppUpdatesViewModel(
                             ownerName = cached.ownerLogin,
                             expectedVersion = cached.latestReleaseTag,
                             defaultBranch = cached.defaultBranch,
-                            language = cached.language
+                            language = cached.language,
+                            allowNetworkLookup = false
                         )
                     }
                     if (pkg != null && appInstaller.isInstalled(pkg)) {
@@ -189,11 +202,13 @@ class AppUpdatesViewModel(
                         val installedVersion = appInstaller.getInstalledVersion(packageName)
                             ?: return@withPermit null
 
-                        val releaseResult = repository.getLatestRelease(
-                            candidate.owner,
-                            candidate.repo,
-                            forceRefresh = true
-                        )
+                        val releaseResult = withTimeoutOrNull(PER_APP_CHECK_TIMEOUT_MS) {
+                            repository.getLatestRelease(
+                                candidate.owner,
+                                candidate.repo,
+                                forceRefresh = true
+                            )
+                        } ?: Result.failure(TimeoutException("Update check timed out for ${candidate.owner}/${candidate.repo}"))
                         val release = releaseResult.getOrNull()
                         if (release == null) {
                             return@withPermit Result.failure<AppUpdate?>(
@@ -251,6 +266,10 @@ class AppUpdatesViewModel(
         }
 
         Result.success(updates)
+    }
+
+    private companion object {
+        const val PER_APP_CHECK_TIMEOUT_MS = 15_000L
     }
 
     private fun isNoReleaseError(error: Throwable): Boolean {

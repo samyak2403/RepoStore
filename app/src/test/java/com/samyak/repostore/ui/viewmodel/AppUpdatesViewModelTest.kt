@@ -124,7 +124,13 @@ class AppUpdatesViewModelTest {
         )
         coEvery { favoriteAppDao.getAllFavoritesSync() } returns listOf(favorite)
         coEvery { installedAppMappingDao.getPackageName("termux", "termux-app") } returns null
-        every { appInstaller.findPackage("termux-app", "termux") } returns "com.termux"
+        every {
+            appInstaller.findPackage(
+                repoName = "termux-app",
+                ownerName = "termux",
+                allowNetworkLookup = false
+            )
+        } returns "com.termux"
         every { appInstaller.isInstalled("com.termux") } returns true
         every { appInstaller.getInstalledVersion("com.termux") } returns "0.117.0"
         every { appInstaller.getAppLabel("com.termux") } returns "Termux"
@@ -181,7 +187,8 @@ class AppUpdatesViewModelTest {
                 ownerName = "samyak2403",
                 expectedVersion = "v1.0.24",
                 defaultBranch = "master",
-                language = "Kotlin"
+                language = "Kotlin",
+                allowNetworkLookup = false
             )
         } returns "com.samyak.repostore"
         every { appInstaller.isInstalled("com.samyak.repostore") } returns true
