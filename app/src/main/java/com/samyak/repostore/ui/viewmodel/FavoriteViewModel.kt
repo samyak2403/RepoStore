@@ -5,10 +5,12 @@ import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.samyak.repostore.data.db.CachedRepoDao
 import com.samyak.repostore.data.db.FavoriteAppDao
 import com.samyak.repostore.data.db.InstalledAppMappingDao
 import com.samyak.repostore.data.model.FavoriteApp
 import com.samyak.repostore.data.model.InstalledAppMapping
+import com.samyak.repostore.data.repository.GitHubRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,7 +30,9 @@ sealed class FavoriteUiState {
 class FavoriteViewModel(
     private val favoriteAppDao: FavoriteAppDao,
     private val installedAppMappingDao: InstalledAppMappingDao? = null,
-    private val packageManager: PackageManager? = null
+    private val packageManager: PackageManager? = null,
+    private val cachedRepoDao: CachedRepoDao? = null,
+    private val repository: GitHubRepository? = null
 ) : ViewModel() {
 
     enum class FilterMode { ALL_INSTALLED, FAVORITES }
@@ -80,16 +84,31 @@ class FavoriteViewModel(
                         it.name.equals(mapping.repoName, ignoreCase = true)
                     }) {
                         if (isPackageInstalled(mapping.packageName)) {
+                            val fullName = "${mapping.ownerName}/${mapping.repoName}"
+                            val cached = try {
+                                cachedRepoDao?.getCachedRepoByFullName(fullName)
+                            } catch (_: Exception) {
+                                null
+                            }
+                            val details = if (cached == null || cached.stars <= 0) {
+                                try {
+                                    repository?.getRepoDetails(mapping.ownerName, mapping.repoName)?.getOrNull()
+                                } catch (_: Exception) {
+                                    null
+                                }
+                            } else {
+                                null
+                            }
                             installedApps.add(
                                 FavoriteApp(
-                                    id = (mapping.ownerName + "/" + mapping.repoName).hashCode().toLong(),
-                                    fullName = "${mapping.ownerName}/${mapping.repoName}",
+                                    id = details?.id ?: cached?.id ?: fullName.hashCode().toLong(),
+                                    fullName = details?.fullName ?: cached?.fullName ?: fullName,
                                     name = mapping.repoName,
                                     ownerLogin = mapping.ownerName,
                                     ownerAvatarUrl = "pkg:${mapping.packageName}",
-                                    description = "Installed via RepoStore",
-                                    stars = 0,
-                                    language = "Installed"
+                                    description = details?.description ?: cached?.description ?: "Installed via RepoStore",
+                                    stars = details?.stars ?: cached?.stars ?: 0,
+                                    language = details?.language ?: cached?.language ?: "Installed"
                                 )
                             )
                         }
@@ -104,7 +123,7 @@ class FavoriteViewModel(
             }
         }
     }
-    .flowOn(Dispatchers.Default)
+    .flowOn(Dispatchers.IO)
     .stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -178,12 +197,20 @@ class FavoriteViewModel(
 class FavoriteViewModelFactory(
     private val favoriteAppDao: FavoriteAppDao,
     private val installedAppMappingDao: InstalledAppMappingDao? = null,
-    private val packageManager: PackageManager? = null
+    private val packageManager: PackageManager? = null,
+    private val cachedRepoDao: CachedRepoDao? = null,
+    private val repository: GitHubRepository? = null
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(FavoriteViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return FavoriteViewModel(favoriteAppDao, installedAppMappingDao, packageManager) as T
+            return FavoriteViewModel(
+                favoriteAppDao,
+                installedAppMappingDao,
+                packageManager,
+                cachedRepoDao,
+                repository
+            ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

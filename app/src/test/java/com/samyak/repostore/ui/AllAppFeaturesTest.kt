@@ -314,6 +314,55 @@ class AllAppFeaturesTest {
     }
 
     @Test
+    fun `FavoriteViewModel populates real stars for mapped installed apps from cache or repository`() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val favDao = db.favoriteAppDao()
+            val mappingDao = db.installedAppMappingDao()
+            val cachedDao = db.cachedRepoDao()
+            val repo = mockk<GitHubRepository>()
+
+            mappingDao.saveMapping(InstalledAppMapping("komi-store", "Komi-Store", context.packageName))
+            coEvery { repo.getRepoDetails("komi-store", "Komi-Store", any()) } returns Result.success(
+                GitHubRepo(
+                    id = 88L,
+                    name = "Komi-Store",
+                    fullName = "komi-store/Komi-Store",
+                    description = "App store",
+                    htmlUrl = "https://github.com/komi-store/Komi-Store",
+                    stars = 321,
+                    forks = 12,
+                    language = "Kotlin",
+                    updatedAt = "2026-12-24T00:00:00Z",
+                    createdAt = "2025-01-01T00:00:00Z",
+                    archived = false,
+                    owner = GitHubRepo.Owner("komi-store", "", ""),
+                    topics = listOf("android"),
+                    defaultBranch = "main"
+                )
+            )
+
+            val vm = FavoriteViewModel(
+                favoriteAppDao = favDao,
+                installedAppMappingDao = mappingDao,
+                packageManager = context.packageManager,
+                cachedRepoDao = cachedDao,
+                repository = repo
+            )
+
+            val installedState = withTimeout(5_000L) {
+                vm.uiState.first { it is FavoriteUiState.Success }
+            } as FavoriteUiState.Success
+            assertEquals(321, installedState.apps.single().stars)
+            assertEquals("Kotlin", installedState.apps.single().language)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun `ThemePreferences persists System, For You, Dark, and Light modes`() {
         ThemePreferences.setThemeMode(context, ThemePreferences.THEME_DARK)
         assertEquals(ThemePreferences.THEME_DARK, ThemePreferences.getThemeMode(context))

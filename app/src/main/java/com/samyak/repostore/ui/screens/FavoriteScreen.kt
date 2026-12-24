@@ -84,7 +84,13 @@ fun FavoriteRoute(
         val app = context.applicationContext as RepoStoreApp
         ViewModelProvider(
             viewModelStore,
-            FavoriteViewModelFactory(app.favoriteAppDao, app.installedAppMappingDao, context.packageManager)
+            FavoriteViewModelFactory(
+                favoriteAppDao = app.favoriteAppDao,
+                installedAppMappingDao = app.installedAppMappingDao,
+                packageManager = context.packageManager,
+                cachedRepoDao = app.container.cachedRepoDao,
+                repository = app.container.repository
+            )
         )[FavoriteViewModel::class.java]
     }
     DisposableEffect(viewModelStore) {
