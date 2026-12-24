@@ -23,15 +23,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -55,6 +59,7 @@ import com.samyak.repostore.R
 import com.samyak.repostore.RepoStoreApp
 import com.samyak.repostore.data.auth.GitHubAuth
 import com.samyak.repostore.data.prefs.ThemeSettingsStore
+import com.samyak.repostore.data.prefs.UpdateNotificationStore
 import com.samyak.repostore.ui.cards.GlideAppIcon
 import com.samyak.repostore.ui.cards.applePressableCard
 import com.samyak.repostore.ui.cards.formatCompactCount
@@ -88,6 +93,10 @@ fun SettingsRoute(
         (context.applicationContext as? RepoStoreApp)?.container?.themeSettingsStore
             ?: ThemeSettingsStore.getInstance(context)
     }
+    val updateNotificationStore = remember(context) {
+        (context.applicationContext as? RepoStoreApp)?.container?.updateNotificationStore
+            ?: UpdateNotificationStore.getInstance(context)
+    }
 
     var resumeTick by remember { mutableIntStateOf(0) }
     DisposableEffect(lifecycleOwner, context) {
@@ -102,6 +111,10 @@ fun SettingsRoute(
     }
 
     val themeMode by themeSettingsStore.themeModeFlow.collectAsState(initial = ThemeSettingsStore.THEME_SYSTEM)
+    val updateCheckIntervalHours by updateNotificationStore.intervalHoursFlow.collectAsState(
+        initial = UpdateNotificationStore.DEFAULT_INTERVAL_HOURS
+    )
+    var showUpdateScheduleDialog by remember { mutableStateOf(false) }
 
     val accountState = remember(context, resumeTick) {
         val user = GitHubAuth.getUser(context)
@@ -168,6 +181,8 @@ fun SettingsRoute(
             }
         },
         onAppUpdatesClick = { context.openAppUpdatesScreen() },
+        updateCheckIntervalHours = updateCheckIntervalHours,
+        onUpdateScheduleClick = { showUpdateScheduleDialog = true },
         onDownloadSettingsClick = {
             context.showComposeScreenDialog { dismiss ->
                 DownloadSettingsRoute(onBackClick = dismiss)
@@ -206,6 +221,63 @@ fun SettingsRoute(
         onSourceCodeClick = { context.openExternalUrl(SOURCE_CODE_URL) },
         modifier = modifier
     )
+
+    if (showUpdateScheduleDialog) {
+        AlertDialog(
+            onDismissRequest = { showUpdateScheduleDialog = false },
+            title = { Text(stringResource(R.string.update_check_schedule)) },
+            text = {
+                Column {
+                    UpdateNotificationStore.SUPPORTED_INTERVALS.forEach { hours ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .applePressableCard(
+                                    onClick = {
+                                        showUpdateScheduleDialog = false
+                                        scope.launch {
+                                            updateNotificationStore.setIntervalHours(hours)
+                                            (context.applicationContext as? RepoStoreApp)
+                                                ?.applyUpdateCheckSchedule(hours, replaceExisting = true)
+                                        }
+                                    },
+                                    scaleDown = 0.985f
+                                )
+                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = updateCheckIntervalHours == hours,
+                                onClick = null
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = stringResource(updateIntervalLabelRes(hours)),
+                                fontSize = 15.sp
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showUpdateScheduleDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+}
+
+private fun updateIntervalLabelRes(hours: Int): Int {
+    return when (hours) {
+        UpdateNotificationStore.INTERVAL_DISABLED -> R.string.update_check_disabled
+        UpdateNotificationStore.INTERVAL_6_HOURS -> R.string.update_check_6_hours
+        UpdateNotificationStore.INTERVAL_12_HOURS -> R.string.update_check_12_hours
+        UpdateNotificationStore.INTERVAL_24_HOURS -> R.string.update_check_daily
+        UpdateNotificationStore.INTERVAL_WEEKLY -> R.string.update_check_weekly
+        else -> R.string.update_check_6_hours
+    }
 }
 
 data class SettingsAccountState(
@@ -227,6 +299,8 @@ fun SettingsScreen(
     onThemeSelect: (Int) -> Unit,
     onMyAppsClick: () -> Unit,
     onAppUpdatesClick: () -> Unit,
+    updateCheckIntervalHours: Int = UpdateNotificationStore.DEFAULT_INTERVAL_HOURS,
+    onUpdateScheduleClick: () -> Unit = {},
     onDownloadSettingsClick: () -> Unit,
     onMoreAppClick: () -> Unit,
     onMoreAppStarClick: () -> Unit,
@@ -437,6 +511,15 @@ fun SettingsScreen(
                     iconRes = R.drawable.ic_update,
                     title = stringResource(R.string.app_updates),
                     onClick = onAppUpdatesClick
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                SettingsRowCard(
+                    iconRes = R.drawable.ic_update,
+                    title = stringResource(R.string.update_check_schedule),
+                    subtitle = stringResource(updateIntervalLabelRes(updateCheckIntervalHours)),
+                    onClick = onUpdateScheduleClick
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))

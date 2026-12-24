@@ -183,6 +183,12 @@
     <!-- Update notifications -->
     <string name="update_notification_channel_name">App Updates</string>
     <string name="update_notification_channel_desc">Notifies when updates are available for your installed apps</string>
+    <string name="update_check_schedule">Background update checks</string>
+    <string name="update_check_disabled">Off (manual only)</string>
+    <string name="update_check_6_hours">Every 6 hours</string>
+    <string name="update_check_12_hours">Every 12 hours</string>
+    <string name="update_check_daily">Daily</string>
+    <string name="update_check_weekly">Weekly</string>
     <string name="update_notification_title">Update available: %1$s</string>
     <string name="update_notification_text">%1$s → %2$s. Tap to update.</string>
     <string name="update_notification_summary_title">Updates available</string>

@@ -18,7 +18,7 @@ class RepoStoreApp : Application(), Configuration.Provider {
 
     companion object {
         private const val TAG = "RepoStoreApp"
-        private const val UPDATE_CHECK_WORK = "periodic_update_check"
+        internal const val UPDATE_CHECK_WORK = "periodic_update_check"
     }
 
     override val workManagerConfiguration: Configuration
@@ -43,32 +43,45 @@ class RepoStoreApp : Application(), Configuration.Provider {
         // Initialize networking (Retrofit + OkHttp cache)
         container.initNetworking()
 
-        // Schedule periodic background checks for app updates
-        scheduleUpdateChecks()
+        // Schedule (or cancel) periodic background checks according to saved user preference
+        applyUpdateCheckSchedule(replaceExisting = false)
     }
 
     /**
-     * Schedule a periodic background job that checks installed apps for
-     * available updates and posts a notification for each one.
+     * Apply the user's background update check interval (0 = disabled / manual only).
      */
-    private fun scheduleUpdateChecks() {
+    fun applyUpdateCheckSchedule(
+        intervalHours: Int = container.updateNotificationStore.getIntervalHoursBlocking(),
+        replaceExisting: Boolean = true
+    ) {
         try {
             if (!WorkManager.isInitialized()) {
                 WorkManager.initialize(this, workManagerConfiguration)
             }
+            val workManager = WorkManager.getInstance(this)
+            val normalized = com.samyak.repostore.data.prefs.UpdateNotificationStore
+                .normalizeIntervalHours(intervalHours)
+
+            if (normalized <= 0) {
+                workManager.cancelUniqueWork(UPDATE_CHECK_WORK)
+                return
+            }
+
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
 
-            val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(6, TimeUnit.HOURS)
+            val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(normalized.toLong(), TimeUnit.HOURS)
                 .setConstraints(constraints)
                 .build()
 
-            WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-                UPDATE_CHECK_WORK,
-                ExistingPeriodicWorkPolicy.KEEP,
-                request
-            )
+            val policy = if (replaceExisting) {
+                ExistingPeriodicWorkPolicy.UPDATE
+            } else {
+                ExistingPeriodicWorkPolicy.KEEP
+            }
+
+            workManager.enqueueUniquePeriodicWork(UPDATE_CHECK_WORK, policy, request)
         } catch (e: Exception) {
             Log.w(TAG, "Unable to schedule background update checks", e)
         }

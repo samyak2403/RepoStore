@@ -306,4 +306,30 @@ class AppUpdatesAndRegressionTest {
         }
         assertTrue("Expected Empty state for 404-only failure, got $state", state is AppUpdatesUiState.Empty)
     }
+
+    @Test
+    fun `UpdateNotificationStore persists disabled and custom intervals and sanitizes invalid values`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = com.samyak.repostore.data.prefs.UpdateNotificationStore.getInstance(context)
+
+        // Default is 6 hours
+        store.setIntervalHours(com.samyak.repostore.data.prefs.UpdateNotificationStore.DEFAULT_INTERVAL_HOURS)
+        assertEquals(6, store.getIntervalHours())
+
+        // Disable background checks (0 = manual only)
+        store.setIntervalHours(com.samyak.repostore.data.prefs.UpdateNotificationStore.INTERVAL_DISABLED)
+        assertEquals(0, store.getIntervalHours())
+
+        // Daily (24 hours)
+        store.setIntervalHours(com.samyak.repostore.data.prefs.UpdateNotificationStore.INTERVAL_24_HOURS)
+        assertEquals(24, store.getIntervalHours())
+
+        // Invalid negative or unsupported value falls back to default (6 hours)
+        store.setIntervalHours(-1)
+        assertEquals(6, store.getIntervalHours())
+        assertEquals(6, com.samyak.repostore.data.prefs.UpdateNotificationStore.normalizeIntervalHours(1))
+
+        // Reset to default so tests leave state clean
+        store.setIntervalHours(com.samyak.repostore.data.prefs.UpdateNotificationStore.DEFAULT_INTERVAL_HOURS)
+    }
 }

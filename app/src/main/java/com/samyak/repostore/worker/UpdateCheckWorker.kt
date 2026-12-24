@@ -42,6 +42,15 @@ class UpdateCheckWorker(
         val context = applicationContext
         val app = context as? RepoStoreApp ?: return Result.success()
 
+        val container = app.container
+        val notifiedStore = container.updateNotificationStore
+
+        // Respect user preference even if a previously queued job fires after disabling.
+        if (notifiedStore.getIntervalHours() <= 0) {
+            Log.d(TAG, "Background update checks disabled — skipping update check.")
+            return Result.success()
+        }
+
         // No point checking if the user can't see notifications.
         if (!areNotificationsAllowed(context)) {
             Log.d(TAG, "Notifications not permitted/enabled — skipping update check.")
@@ -50,11 +59,9 @@ class UpdateCheckWorker(
 
         ensureChannel(context)
 
-        val container = app.container
         val installer = container.appInstaller
         val repository = container.repository
         val dao = container.installedAppMappingDao
-        val notifiedStore = container.updateNotificationStore
 
         val mappings = try {
             dao.getAllMappingsFlow().first()
