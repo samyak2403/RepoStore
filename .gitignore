@@ -70,12 +70,6 @@ Thumbs.db
 .externalNativeBuild
 .cxx/
 
-# AI Studio & Antigravity IDE agent artifacts
-.aistudio/
-.antigravity/
-metadata.json
-public/
-
 # VS Code
 .vscode/
 *.code-workspace
