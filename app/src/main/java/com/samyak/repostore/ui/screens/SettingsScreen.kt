@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.samyak.gitcore.util.IconResolver
 import com.samyak.repostore.BuildConfig
 import com.samyak.repostore.R
 import com.samyak.repostore.RepoStoreApp
@@ -67,18 +68,15 @@ import com.samyak.repostore.ui.cards.rememberRepoStoreCardColors
 import com.samyak.repostore.ui.cards.showComposeScreenDialog
 import com.samyak.repostore.ui.dialog.showLanguageDialog
 import com.samyak.repostore.util.openExternalUrl
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val SOURCE_CODE_URL = "https://github.com/samyak2403/RepoStore"
 private const val TELEGRAM_URL = "https://t.me/+q2rca77Sx9phYTE1"
 private const val IPTVMINE_OWNER = "samyak2403"
 private const val IPTVMINE_REPO = "IPTVMine-Pro"
-private const val IPTVMINE_GITHUB_URL = "https://github.com/samyak2403/IPTVMine-Pro"
-private const val IPTVMINE_LOGO_URL =
-    "https://raw.githubusercontent.com/samyak2403/IPTVMine-Pro/master/Player/src/main/res/drawable/iptv_mine_logo.png"
-private const val IPTVMINE_ALT_LOGO_URL =
-    "https://raw.githubusercontent.com/samyak2403/IPTVMine-Pro/master/Player/src/main/res/drawable/iptv_mine.png"
-private const val IPTVMINE_DEFAULT_STARS = 46
+private const val IPTVMINE_GITHUB_URL = "https://github.com/$IPTVMINE_OWNER/$IPTVMINE_REPO"
 
 @Composable
 fun SettingsRoute(
@@ -143,16 +141,44 @@ fun SettingsRoute(
         resolveCurrentLanguageLabel(context)
     }
 
-    var iptvMineStars by remember { mutableIntStateOf(IPTVMINE_DEFAULT_STARS) }
+    var moreAppState by remember { mutableStateOf(SettingsMoreAppState()) }
     LaunchedEffect(resumeTick, context) {
-        if (GitHubAuth.isSignedIn(context)) {
-            val repo = (context.applicationContext as? RepoStoreApp)
-                ?.repository
-                ?.getRepoDetails(IPTVMINE_OWNER, IPTVMINE_REPO)
-                ?.getOrNull()
-            if (repo != null && repo.stars > 0) {
-                iptvMineStars = repo.stars
+        val app = context.applicationContext as? RepoStoreApp ?: return@LaunchedEffect
+        val loaded = withContext(Dispatchers.IO) {
+            val catalogItem = runCatching {
+                app.container.awesomeCatalogDataSource
+                    .findOrFetchByFullName("$IPTVMINE_OWNER/$IPTVMINE_REPO")
+            }.getOrNull()
+
+            val liveRepo = if (GitHubAuth.isSignedIn(context) || catalogItem == null) {
+                app.repository
+                    .getRepoDetails(
+                        IPTVMINE_OWNER,
+                        IPTVMINE_REPO,
+                        forceRefresh = GitHubAuth.isSignedIn(context)
+                    )
+                    .getOrNull()
+            } else {
+                null
             }
+
+            val repo = liveRepo ?: catalogItem?.repo
+            if (repo != null) {
+                val resolvedIcons = catalogItem?.iconUrls?.takeIf { it.isNotEmpty() }
+                    ?: IconResolver.resolve(repo.owner.login, repo.name, repo.defaultBranch, repo.language)
+                SettingsMoreAppState(
+                    subtitle = repo.description?.takeIf { it.isNotBlank() },
+                    iconUrls = resolvedIcons,
+                    fallbackIconUrl = repo.owner.avatarUrl,
+                    starCount = repo.stars.takeIf { it > 0 },
+                    htmlUrl = repo.htmlUrl.ifBlank { IPTVMINE_GITHUB_URL }
+                )
+            } else {
+                null
+            }
+        }
+        if (loaded != null) {
+            moreAppState = loaded
         }
     }
 
@@ -160,7 +186,7 @@ fun SettingsRoute(
         accountState = accountState,
         currentLanguage = currentLanguage,
         selectedThemeMode = themeMode,
-        iptvMineStars = iptvMineStars,
+        moreAppState = moreAppState,
         showTopBar = showTopBar,
         onBackClick = onBackClick,
         onAccountClick = {
@@ -189,7 +215,7 @@ fun SettingsRoute(
             }
         },
         onMoreAppClick = { context.openDetailScreen(IPTVMINE_OWNER, IPTVMINE_REPO) },
-        onMoreAppStarClick = { context.openExternalUrl(IPTVMINE_GITHUB_URL) },
+        onMoreAppStarClick = { context.openExternalUrl(moreAppState.htmlUrl) },
         onAboutClick = {
             context.showComposeScreenDialog { dismiss ->
                 AboutScreen(
@@ -280,6 +306,14 @@ private fun updateIntervalLabelRes(hours: Int): Int {
     }
 }
 
+data class SettingsMoreAppState(
+    val subtitle: String? = null,
+    val iconUrls: List<String> = emptyList(),
+    val fallbackIconUrl: String = "",
+    val starCount: Int? = null,
+    val htmlUrl: String = IPTVMINE_GITHUB_URL
+)
+
 data class SettingsAccountState(
     val title: String,
     val subtitle: String,
@@ -291,7 +325,7 @@ fun SettingsScreen(
     accountState: SettingsAccountState,
     currentLanguage: String,
     selectedThemeMode: Int,
-    iptvMineStars: Int,
+    moreAppState: SettingsMoreAppState,
     showTopBar: Boolean,
     onBackClick: () -> Unit,
     onAccountClick: () -> Unit,
@@ -544,10 +578,10 @@ fun SettingsScreen(
 
                 MoreAppCard(
                     title = stringResource(R.string.iptvmine_pro_name),
-                    subtitle = stringResource(R.string.iptvmine_pro_subtitle),
-                    iconUrls = listOf(IPTVMINE_LOGO_URL, IPTVMINE_ALT_LOGO_URL),
-                    fallbackUrl = IPTVMINE_LOGO_URL,
-                    starCount = iptvMineStars,
+                    subtitle = moreAppState.subtitle ?: stringResource(R.string.iptvmine_pro_subtitle),
+                    iconUrls = moreAppState.iconUrls,
+                    fallbackUrl = moreAppState.fallbackIconUrl,
+                    starCount = moreAppState.starCount,
                     onClick = onMoreAppClick,
                     onStarClick = onMoreAppStarClick
                 )
@@ -625,7 +659,7 @@ private fun MoreAppCard(
     subtitle: String,
     iconUrls: List<String>,
     fallbackUrl: String,
-    starCount: Int,
+    starCount: Int?,
     onClick: () -> Unit,
     onStarClick: () -> Unit
 ) {
@@ -699,7 +733,7 @@ private fun MoreAppCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = formatCompactCount(starCount),
+                        text = starCount?.let(::formatCompactCount) ?: "—",
                         color = colors.onSurface,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.SemiBold
