@@ -39,8 +39,6 @@ android {
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      // Reproducible builds: never embed local secrets in the published APK.
-      // F-Droid builds with no local.properties, so the release must too.
       buildConfigField("String", "VIRUSTOTAL_API_KEY", "\"\"")
     }
   }
@@ -71,7 +69,7 @@ android {
   }
   dependenciesInfo {
     includeInApk = false
-    includeInBundle = true
+    includeInBundle = false
   }
 }
 
