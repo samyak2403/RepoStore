@@ -73,3 +73,6 @@ Thumbs.db
 # VS Code
 .vscode/
 *.code-workspace
+
+# Local release notes draft
+RELEASE_NOTES.md
