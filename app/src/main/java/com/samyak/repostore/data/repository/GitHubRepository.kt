@@ -1060,14 +1060,16 @@ class GitHubRepository(
                     return@withContext Result.success(cached.second)
                 }
                 // Older copies are only used as a fallback when the network request fails.
-                val dbCached = cachedRepoDao?.getCachedRepoByFullName(fullName)
-                    ?.takeIf { (System.currentTimeMillis() - it.lastUpdatedEpochMs) < dbReleaseCacheTtlMs }
-                    ?.toAppItem()?.latestRelease
-                if (dbCached != null) {
+                val stored = cachedRepoDao?.getCachedRepoByFullName(fullName)
+                val dbCached = stored?.toAppItem()?.latestRelease
+                val isDbCacheFresh = stored != null &&
+                    (System.currentTimeMillis() - stored.lastUpdatedEpochMs) < dbReleaseCacheTtlMs
+                if (dbCached != null && isDbCacheFresh) {
                     releaseCache[cacheKey] = System.currentTimeMillis() to dbCached
                     return@withContext Result.success(dbCached)
                 }
-                if (shouldUseCatalog) {
+                // The catalog can be behind an expired Room copy, so ask GitHub when there is one.
+                if (dbCached == null && shouldUseCatalog) {
                     val catalogRelease = awesomeCatalog?.findCachedByFullName(cacheKey)?.latestRelease
                     if (catalogRelease != null) {
                         releaseCache[cacheKey] = System.currentTimeMillis() to catalogRelease
@@ -1101,13 +1103,12 @@ class GitHubRepository(
 
             // Update cachedRepoDao if present so Room stays synchronized
             cachedRepoDao?.getCachedRepoByFullName(fullName)?.let { existing ->
-                val apkAssets = release.assets.filter { it.name.lowercase().endsWith(".apk") }
                 val updated = existing.copy(
                     latestReleaseTag = release.tagName,
                     latestReleaseName = release.name,
                     latestReleaseBody = release.body,
                     latestReleasePublishedAt = release.publishedAt,
-                    apkAssetSummaryJson = com.google.gson.Gson().toJson(apkAssets),
+                    apkAssetSummaryJson = com.google.gson.Gson().toJson(release.assets),
                     lastUpdatedEpochMs = System.currentTimeMillis()
                 )
                 cachedRepoDao.upsertRepo(updated)

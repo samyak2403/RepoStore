@@ -3,9 +3,12 @@ package com.samyak.repostore.data.repository
 import com.samyak.repostore.data.api.GitHubApi
 import com.samyak.repostore.data.db.CachedRepoDao
 import com.samyak.repostore.data.db.CachedRepoEntity
+import com.samyak.repostore.data.model.AppItem
 import com.samyak.repostore.data.model.GitHubRelease
+import com.samyak.repostore.data.model.ReleaseAsset
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.runBlocking
@@ -54,6 +57,38 @@ class LatestReleaseCacheTest {
         assertEquals("v1.0.0", repository.getLatestRelease("dev", "App").getOrThrow().tagName)
     }
 
+    @Test
+    fun `an old stored release is not replaced by an older catalog release`() = runBlocking {
+        val catalogItem = mockk<AppItem> { every { latestRelease } returns release("v0.9.0") }
+        val catalog = mockk<AwesomeCatalogDataSource>(relaxed = true) {
+            every { findCachedByFullName("dev/app") } returns catalogItem
+        }
+        val signedOutRepository = GitHubRepository(
+            repoDao = mockk(relaxed = true),
+            cachedRepoDao = cachedRepoDao,
+            apiProvider = { api },
+            awesomeCatalog = catalog,
+            isSignedInProvider = { false }
+        )
+        storeRelease("v1.0.0", ageMs = TimeUnit.DAYS.toMillis(2))
+        coEvery { api.getLatestRelease("dev", "App", any()) } returns release("v1.1.0")
+
+        assertEquals("v1.1.0", signedOutRepository.getLatestRelease("dev", "App").getOrThrow().tagName)
+    }
+
+    @Test
+    fun `a fetched release is stored with every asset`() = runBlocking {
+        storeRelease("v1.0.0", ageMs = TimeUnit.DAYS.toMillis(2))
+        coEvery { api.getLatestRelease("dev", "App", any()) } returns release("v1.1.0", "App.apk", "App.xapk")
+        val stored = slot<CachedRepoEntity>()
+        coEvery { cachedRepoDao.upsertRepo(capture(stored)) } returns Unit
+
+        repository.getLatestRelease("dev", "App")
+
+        val assets = stored.captured.toAppItem().latestRelease?.assets.orEmpty()
+        assertEquals(listOf("App.apk", "App.xapk"), assets.map { it.name })
+    }
+
     private fun storeRelease(tag: String, ageMs: Long) {
         coEvery { cachedRepoDao.getCachedRepoByFullName("dev/App") } returns CachedRepoEntity(
             id = 1L,
@@ -83,7 +118,7 @@ class LatestReleaseCacheTest {
         )
     }
 
-    private fun release(tag: String) = GitHubRelease(
+    private fun release(tag: String, vararg assetNames: String) = GitHubRelease(
         id = 2L,
         tagName = tag,
         name = tag,
@@ -92,6 +127,15 @@ class LatestReleaseCacheTest {
         publishedAt = "2026-12-28T00:00:00Z",
         prerelease = false,
         draft = false,
-        assets = emptyList()
+        assets = assetNames.mapIndexed { index, name ->
+            ReleaseAsset(
+                id = index.toLong(),
+                name = name,
+                size = 1L,
+                downloadCount = 0,
+                downloadUrl = "https://github.com/dev/App/releases/download/$tag/$name",
+                contentType = "application/octet-stream"
+            )
+        }
     )
 }
