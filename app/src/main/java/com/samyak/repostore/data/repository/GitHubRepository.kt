@@ -46,6 +46,7 @@ class GitHubRepository(
     // release (HTTP 404) are tracked in a separate concurrent set instead of a null entry.
     private val releaseCache = ConcurrentHashMap<String, Pair<Long, GitHubRelease>>()
     private val releaseCacheTtlMs = 5 * 60 * 1000L // 5 minutes in-memory TTL
+    private val dbReleaseCacheTtlMs = 60 * 60 * 1000L // 1 hour TTL for releases stored in Room
     private val noReleaseRepos = ConcurrentHashMap<String, Long>()
 
     private val totalDownloadsCache = ConcurrentHashMap<String, Long>()
@@ -1058,7 +1059,10 @@ class GitHubRepository(
                 if (cached != null && (System.currentTimeMillis() - cached.first) < releaseCacheTtlMs) {
                     return@withContext Result.success(cached.second)
                 }
-                val dbCached = cachedRepoDao?.getCachedRepoByFullName(fullName)?.toAppItem()?.latestRelease
+                // Older copies are only used as a fallback when the network request fails.
+                val dbCached = cachedRepoDao?.getCachedRepoByFullName(fullName)
+                    ?.takeIf { (System.currentTimeMillis() - it.lastUpdatedEpochMs) < dbReleaseCacheTtlMs }
+                    ?.toAppItem()?.latestRelease
                 if (dbCached != null) {
                     releaseCache[cacheKey] = System.currentTimeMillis() to dbCached
                     return@withContext Result.success(dbCached)
@@ -1103,7 +1107,8 @@ class GitHubRepository(
                     latestReleaseName = release.name,
                     latestReleaseBody = release.body,
                     latestReleasePublishedAt = release.publishedAt,
-                    apkAssetSummaryJson = com.google.gson.Gson().toJson(apkAssets)
+                    apkAssetSummaryJson = com.google.gson.Gson().toJson(apkAssets),
+                    lastUpdatedEpochMs = System.currentTimeMillis()
                 )
                 cachedRepoDao.upsertRepo(updated)
             }
