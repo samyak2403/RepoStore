@@ -82,8 +82,12 @@ class UpdateCheckWorker(
 
                 val installedVersion = installer.getInstalledVersion(packageName) ?: continue
 
-                val release = repository.getLatestRelease(mapping.ownerName, mapping.repoName)
-                    .getOrNull() ?: continue
+                // Ask GitHub every time, because a stored release can be older than it looks.
+                val release = repository.getLatestRelease(
+                    mapping.ownerName,
+                    mapping.repoName,
+                    forceRefresh = true
+                ).getOrNull() ?: continue
 
                 if (release.draft) continue
                 val latestTag = release.tagName.takeIf { it.isNotBlank() } ?: continue
