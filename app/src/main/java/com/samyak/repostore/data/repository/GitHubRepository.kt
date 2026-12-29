@@ -46,6 +46,7 @@ class GitHubRepository(
     // release (HTTP 404) are tracked in a separate concurrent set instead of a null entry.
     private val releaseCache = ConcurrentHashMap<String, Pair<Long, GitHubRelease>>()
     private val releaseCacheTtlMs = 5 * 60 * 1000L // 5 minutes in-memory TTL
+    private val dbReleaseCacheTtlMs = 60 * 60 * 1000L // 1 hour TTL for releases stored in Room
     private val noReleaseRepos = ConcurrentHashMap<String, Long>()
 
     private val totalDownloadsCache = ConcurrentHashMap<String, Long>()
@@ -1058,12 +1059,17 @@ class GitHubRepository(
                 if (cached != null && (System.currentTimeMillis() - cached.first) < releaseCacheTtlMs) {
                     return@withContext Result.success(cached.second)
                 }
-                val dbCached = cachedRepoDao?.getCachedRepoByFullName(fullName)?.toAppItem()?.latestRelease
-                if (dbCached != null) {
+                // Older copies are only used as a fallback when the network request fails.
+                val stored = cachedRepoDao?.getCachedRepoByFullName(fullName)
+                val dbCached = stored?.toAppItem()?.latestRelease
+                val isDbCacheFresh = stored != null &&
+                    (System.currentTimeMillis() - stored.lastUpdatedEpochMs) < dbReleaseCacheTtlMs
+                if (dbCached != null && isDbCacheFresh) {
                     releaseCache[cacheKey] = System.currentTimeMillis() to dbCached
                     return@withContext Result.success(dbCached)
                 }
-                if (shouldUseCatalog) {
+                // The catalog can be behind an expired Room copy, so ask GitHub when there is one.
+                if (dbCached == null && shouldUseCatalog) {
                     val catalogRelease = awesomeCatalog?.findCachedByFullName(cacheKey)?.latestRelease
                     if (catalogRelease != null) {
                         releaseCache[cacheKey] = System.currentTimeMillis() to catalogRelease
@@ -1097,13 +1103,13 @@ class GitHubRepository(
 
             // Update cachedRepoDao if present so Room stays synchronized
             cachedRepoDao?.getCachedRepoByFullName(fullName)?.let { existing ->
-                val apkAssets = release.assets.filter { it.name.lowercase().endsWith(".apk") }
                 val updated = existing.copy(
                     latestReleaseTag = release.tagName,
                     latestReleaseName = release.name,
                     latestReleaseBody = release.body,
                     latestReleasePublishedAt = release.publishedAt,
-                    apkAssetSummaryJson = com.google.gson.Gson().toJson(apkAssets)
+                    apkAssetSummaryJson = com.google.gson.Gson().toJson(release.assets),
+                    lastUpdatedEpochMs = System.currentTimeMillis()
                 )
                 cachedRepoDao.upsertRepo(updated)
             }
