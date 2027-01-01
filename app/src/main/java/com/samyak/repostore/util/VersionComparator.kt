@@ -27,6 +27,16 @@ object VersionComparator {
     private val SINGLE_INT_REGEX = Regex("""\d+""")
     private val PRE_RELEASE_TOKEN_REGEX = Regex("""\d+|\D+""")
 
+    // Suffixes that make a version older than the plain one: "beta2", "rc.1", "dev20260101", "b3",
+    // or a bare number or letter ("-6", "g"). Anything else ("foss", "izzy", "r1086.2650830c")
+    // only names the build.
+    private val PRE_RELEASE_REGEX = Regex(
+        "alpha|beta|preview|prerelease|nightly|snapshot|canary|milestone|unstable|experimental|testing|" +
+            "(?<![a-z])(?:rc|pre|dev|develop|eap|test|internal|closed|demo|wip|poc|ci)(?![a-z])|" +
+            "(?<![a-z0-9])[abm]\\d{0,3}(?![a-z0-9])|" +
+            "^\\d+$|^[a-z](?![a-z0-9])"
+    )
+
     /**
      * Check if the latest version is newer than the current installed version.
      * 
@@ -60,13 +70,15 @@ object VersionComparator {
         
         // 2. Numeric cores are equal -- fall back to pre-release ordering.
         //    A stable release (no pre-release tag) outranks any pre-release of the
-        //    same core (e.g. 1.0.0 is newer than 1.0.0-rc1).
+        //    same core (e.g. 1.0.0 is newer than 1.0.0-rc1), but not a named build
+        //    of itself (e.g. 1.0.0-foss).
         val installedPre = extractPreRelease(installedVersion)
         val latestPre = extractPreRelease(latestVersion)
         
         return when {
             installedPre.isEmpty() && latestPre.isEmpty() -> false // truly equal
-            installedPre.isNotEmpty() && latestPre.isEmpty() -> true  // stable > pre-release
+            installedPre.isNotEmpty() && latestPre.isEmpty() ->
+                PRE_RELEASE_REGEX.containsMatchIn(installedPre) // stable > pre-release
             installedPre.isEmpty() && latestPre.isNotEmpty() -> false // pre-release < stable
             else -> comparePreRelease(latestPre, installedPre) > 0
         }
