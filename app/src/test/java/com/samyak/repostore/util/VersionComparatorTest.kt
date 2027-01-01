@@ -55,6 +55,25 @@ class VersionComparatorTest {
     }
 
     @Test
+    fun isNewerVersion_withNamedBuildInstalled_ignoresSameRelease() {
+        // versionNameSuffix of the installed APK, the tag of the release it came from
+        assertFalse(VersionComparator.isNewerVersion("v3.16.0-FOSS", "v3.16.0"))
+        assertFalse(VersionComparator.isNewerVersion("2.3.0-izzy", "v2.3.0"))
+        assertFalse(VersionComparator.isNewerVersion("3.1.0-Barracuda-oss", "3.1.0"))
+        assertFalse(VersionComparator.isNewerVersion("1.4.0-26-gd7e925c", "v1.4.0"))
+        assertFalse(VersionComparator.isNewerVersion("13.6.0.r1086.2650830c", "v13.6.0"))
+
+        assertTrue(VersionComparator.isNewerVersion("v3.16.0-FOSS", "v3.16.1"))
+
+        // A pre-release of a named build still gets the stable version
+        assertTrue(VersionComparator.isNewerVersion("3.16.0-beta2-foss", "v3.16.0"))
+        assertTrue(VersionComparator.isNewerVersion("3.16.0-foss-rc1", "v3.16.0"))
+        assertTrue(VersionComparator.isNewerVersion("3.16.0-dev20260101", "v3.16.0"))
+        assertTrue(VersionComparator.isNewerVersion("3.16.0b2", "v3.16.0"))
+        assertTrue(VersionComparator.isNewerVersion("0.9.0-6", "0.9.0"))
+    }
+
+    @Test
     fun isNewerVersion_withReleasePrefix() {
         assertTrue(VersionComparator.isNewerVersion("1.1.9", "release-1.2.0"))
         assertFalse(VersionComparator.isNewerVersion("1.2.0", "release-1.2.0"))
